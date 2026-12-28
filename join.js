@@ -228,6 +228,18 @@
     setInterval(() => syncProgress(false), 30000);
   }
 
+  // Testing helper for the admin: forget this sign-up so onboarding shows again.
+  // Workouts and program are kept and sync back after signing up again.
+  window.tmAdmin = () => !!ADMIN_EMAIL && profile?.email === ADMIN_EMAIL.toLowerCase();
+  window.tmReset = async () => {
+    const id = uid;
+    profile = null; lastSent = '';
+    try { if (teamCol && id) await teamCol.doc(id).delete(); } catch { }
+    try { localStorage.removeItem('tm-profile'); localStorage.removeItem('tm-id'); } catch { }
+    location.hash = '';
+    location.reload();
+  };
+
   function mount() {
     const st = document.createElement('style');
     st.textContent = css;
