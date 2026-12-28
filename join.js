@@ -230,9 +230,9 @@
     setInterval(syncProgress, 30000);
   }
 
-  // Reset in Settings: sign this device out so onboarding shows again.
+  // Log out in Settings (also the last step of Clear app data): sign this device out so onboarding shows again.
   // The account and its progress stay saved in Neon, so Log back in with the same email restores them.
-  window.tmReset = () => {
+  window.tmLogout = () => {
     ['tm-session', 'tm-profile', 'tm-face', 'tm-out', 'tm-acct', 'tm-accts', 'tm-id'].forEach(k => ls(k, null));
     location.reload();
   };

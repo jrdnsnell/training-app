@@ -1,8 +1,13 @@
+// DELETE with the session token removes the account and, by cascade, all its saved progress.
 // POST {email?, firstName?, lastName?, done?, lastSession?} with the session token -> updated profile.
 import { route, sql, auth, okEmail, clean, profileOf } from './_lib.js';
-export default route(['POST'], async (req, res, b) => {
+export default route(['POST', 'DELETE'], async (req, res, b) => {
   const p = await auth(req);
   if (!p) return res.status(401).json({ error: 'Signed out' });
+  if (req.method === 'DELETE') {
+    await sql`DELETE FROM training_players WHERE id = ${p.id}`;
+    return res.json({ ok: true });
+  }
   const email = b.email === undefined ? p.email : String(b.email).trim().toLowerCase();
   if (!okEmail(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   const first = clean(b.firstName) || p.first_name, last = clean(b.lastName) || p.last_name;
