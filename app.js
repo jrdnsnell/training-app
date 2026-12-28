@@ -35,7 +35,8 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const load = id => { uid = id; const s = lsGet('hcfc-' + id) || {}; mem = s.mem || {}; dirty = s.dirty || {}; };
 const keep = () => lsSet('hcfc-' + uid, { mem, dirty });
-load(lsGet('hcfc-last') || 'local');
+// tm-acct is set by join.js when this device logs back in to another account
+load(lsGet('tm-acct') || lsGet('hcfc-last') || 'local');
 const G = id => { const d = mem[id]; return d && !d.del ? d.v : null; };
 const put = (id, v) => { mem[id] = { v, u: Date.now() }; dirty[id] = 1; keep(); push(id); };
 const drop = id => { mem[id] = { v: null, u: Date.now(), del: true }; dirty[id] = 1; keep(); push(id); };
@@ -65,7 +66,7 @@ function take(snap) {
 async function connect() {
   if (!window.claude?.use) { sync = 'off'; return; }
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  const id = user ? await user.id() : null;
+  const id = lsGet('tm-acct') || (user ? await user.id() : null);
   if (!db || !id) { sync = 'off'; return drawMain(); }
   if (uid !== id) { // first visit on this browser, or another person signed in
     const anon = uid === 'local' ? { mem, dirty } : null; load(id);
@@ -200,7 +201,13 @@ const LOGO = '<svg class="logo" viewBox="0 0 578 605" aria-hidden="true"><path f
 // days in a row with at least one finished session; today only counts once something is done, and doesn't break the run before that
 function streak() { const d = new Set(doneLogs().map(([, l]) => l.d)); let t = today(), n = 0; if (!d.has(t)) t = plus(t, -1); while (d.has(t)) { n++; t = plus(t, -1); } return n; }
 const face = () => { const p = G('me')?.img; return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p || '') ? p : ''; };
-const avatar = () => face() ? `<img class="av" src="${face()}" alt="">` : '<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#2f3838" d="M0 0h40v40H0z"/><circle cx="20" cy="15.500" r="6.500" fill="#e6ecea"/><path fill="#e6ecea" d="M6 40c0-9 6-14.500 14-14.500S34 31 34 40z"/></svg>';
+// default photo: first and last initials in bold black on the brand colour
+const initialsAvatar = (f, l) => { const t = ((f || '').trim()[0] || '') + ((l || '').trim()[0] || ''); return t ? `<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#dfff00" d="M0 0h40v40H0z"/><text x="20" y="20.500" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="${t.length > 1 ? 15 : 18}" fill="#000">${esc(t.toUpperCase())}</text></svg>` : ''; };
+window.initialsAvatar = initialsAvatar;
+const avatar = () => { if (face()) return `<img class="av" src="${face()}" alt="">`; const pr = lsGet('tm-profile') || {}; return initialsAvatar(pr.firstName, pr.lastName) || '<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#2f3838" d="M0 0h40v40H0z"/><circle cx="20" cy="15.500" r="6.500" fill="#e6ecea"/><path fill="#e6ecea" d="M6 40c0-9 6-14.500 14-14.500S34 31 34 40z"/></svg>'; };
+// a photo chosen during sign-up is handed over through tm-face
+window.appFace = () => { const f = lsGet('tm-face'); if (!f) return; lsSet('tm-face', null); try { localStorage.removeItem('tm-face'); } catch { } if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f)) { put('me', { ...(G('me') || {}), img: f }); draw(); } };
+window.appRefresh = () => draw();
 async function setFace(file) {
   try { const b = await createImageBitmap(file), n = Math.min(b.width, b.height), c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 192, 192); put('me', { img: c.toDataURL('image/jpeg', .82) }); draw(); toast('Photo saved'); }
   catch { toast('That file could not be read as a photo'); }
@@ -456,7 +463,7 @@ function oSettings() {
   <div style="display:grid;border-top:1px solid var(--line)">${row('firstName', 'First name', pr.firstName)}${row('lastName', 'Last name', pr.lastName)}${row('email', 'Email', pr.email, 'email')}</div>
   <div class="kv" style="min-height:56px;border-bottom:1px solid var(--line)"><span>Timer sounds</span><button ${act('soundt')} role="switch" aria-checked="${c.sound}" aria-label="Timer sounds" style="width:52px;height:30px;border-radius:99px;background:${c.sound ? 'var(--mint)' : 'var(--up)'};border:1px solid var(--line);position:relative;flex:none"><span style="position:absolute;top:3px;left:${c.sound ? 25 : 3}px;width:22px;height:22px;border-radius:50%;background:${c.sound ? 'var(--on)' : '#dfe6e4'};transition:left .2s"></span></button></div>
   <button class="mi" ${act('tabx', 'progress')}><b class="grow">Workout Log</b>${ic('r')}</button>
-  ${window.tmAdmin?.() ? `<button class="mi" ${act('resetask')} style="color:#ff8a8a"><b class="grow">Reset app</b></button>` : ''}
+  <button class="mi" ${act('resetask')} style="color:#ff8a8a"><b class="grow">Reset app</b></button>
   <small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small></div>`;
 }
 let shown = '';
@@ -484,7 +491,7 @@ const A = {
   movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; S.day = d; draw(); toast('Moved to ' + nice(d)); },
   open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
   settings: () => show({ t: 'settings', back: S.ov }),
-  resetask: () => show({ t: 'ask', q: 'Reset the app?', b: 'Your sign-up is removed and the app restarts at onboarding. Your workouts and program come back after you sign up again.', btns: [['Reset', 'resetok', ''], ['Cancel', 'close', '']], back: S.ov }),
+  resetask: () => show({ t: 'ask', q: 'Reset the app?', b: 'This signs you out on this device and restarts at the welcome screen. Your account and progress stay saved. Use Log back in with your email to restore them.', btns: [['Reset', 'resetok', ''], ['Cancel', 'close', '']], back: S.ov }),
   resetok: () => window.tmReset?.(), photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
   restday: v => { put('set', { ...cfg(), rest: +v }); draw(); },
   live: () => show({ t: 'live', date: prog()?.start || nextMon() }), lvset: v => { S.ov.date = v; drawOv(); },
@@ -543,6 +550,6 @@ let lastDay = today(); setInterval(() => { if (today() !== lastDay) { if (S.day 
 const route = () => { const h = location.hash.slice(1); if ((TABS[h] || h === 'program' || h === 'progress') && h !== S.tab) { S.tab = h; drawMain(); } };
 addEventListener('hashchange', route);
 window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
-const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); connect(); };
+const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); Promise.resolve().then(connect).catch(() => { }).finally(() => window.appFace()); };
 window.claude?.hot?.ready ? claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
