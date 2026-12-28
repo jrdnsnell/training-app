@@ -157,7 +157,7 @@ function upNext(t) { const p = prog(), out = []; let n = 0; for (let k = 1; k < 
 function vToday() {
   const p = prog(), t = today(), list = on(t), wk = wkOf(t), next = upNext(t), i = p ? diff(t, p.start) : 0;
   let body;
-  if (!p && !list.length) body = `<div class="car"><div class="card">${bgw('off')}<div class="cardt"><span class="pri day">6 weeks</span></div><div class="cardb"><h2>Off season</h2><p>Gym and runs, planned day by day. Pick a start date and your schedule fills in.</p><div class="row"><button class="btn alt grow" ${act('tab', 'program')}>Preview</button><button class="btn grow" ${act('live')}>Start program</button></div></div></div></div>`;
+  if (!p && !list.length) body = `<div class="car"><div class="card">${bgw('off')}<div class="cardt"><span class="pri day">6 weeks</span></div><div class="cardb"><h2>Off season</h2><p>Gym and runs, planned day by day. Pick a start date and your schedule fills in.</p><div class="row"><button class="btn alt grow" ${act('tab', 'program')}>Preview</button><button class="btn grow" ${act('live')}>Start</button></div></div></div></div>`;
   else if (!list.length) body = `<div class="drop">${p && i < 0 ? `Nothing today. Off season starts ${nice(p.start)}.` : 'Nothing today'}</div>`;
   else body = `<div class="car" id="car" tabindex="0" role="group" aria-label="Today’s workouts">${list.map(card).join('')}</div>`;
   return `${strip(monday(t))}<h1 class="vh">Today</h1><div class="home"><section>${body}</section>${next.length ? `<section><h2 class="lh">Up next</h2>${next.map(([d, l]) => dayRow(d, l.map(s => prow(s)).join(''))).join('')}</section>` : ''}${p && wk >= 0 ? weekCard(wk) : ''}</div>`;
@@ -171,7 +171,7 @@ function vPlan() {
 }
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
-  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start program'}</button></div></div></div>`;
+  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
 }
 const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
 function vProgram() {
@@ -256,7 +256,7 @@ function oLive({ date }) {
   const d = date, ok = /^\d{4}-\d\d-\d\d$/.test(d), k = ok ? dow(d) : 0;
   return sheet(`<h2 style="padding-right:50px">Off season</h2>${fld('lv', 'Start date')}
   ${ok ? `<div class="dl"><div><small>Week 1, day 1</small><b>${nice(d)}</b></div><div><small>Last session</small><b>${nice(plus(d, 41))}</b></div></div>${k ? `<div class="stackc" style="gap:4px"><p>The plan is written Monday to Sunday. Starting on a ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })} shifts every day, so the Monday gym session lands on ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })}s.</p><button class="link" ${act('lvset', plus(monday(d), 7))}>Use Monday, ${nice(plus(monday(d), 7), { month: 'short', day: 'numeric' })}</button></div>` : '<p>Monday start, so each day matches the plan.</p>'}` : ''}
-  <button class="btn" ${act('golive')} ${ok ? '' : 'disabled'}>${prog() ? 'Save new start date' : 'Start program'}</button>${prog() ? '<small>Sessions you already logged stay with their workouts.</small>' : ''}`);
+  <button class="btn" ${act('golive')} ${ok ? '' : 'disabled'}>${prog() ? 'Save new start date' : 'Start'}</button>${prog() ? '<small>Sessions you already logged stay with their workouts.</small>' : ''}`);
 }
 const KINDS = ['team', 'match', 'gym', 'fitness', 'skill', 'offfeet', 'activation', 'mobility', 'recovery'];
 const libOf = type => Object.entries(LIB).filter(([, s]) => s.type === type);
@@ -309,26 +309,17 @@ function drawPk(first) {
 }
 function closePk(focus) { if (!K) return; const id = K.id; K = null; $('#pk').innerHTML = ''; $('#pk').hidden = true; const el = $('#' + id); el?.setAttribute('aria-expanded', false); if (focus) el?.focus({ preventScroll: true }); }
 
-/* ---------- add menu: grows out of the + button along an arc ---------- */
+/* ---------- add menu: slides up above the + button ---------- */
 const STILL = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let menuOn = false, menuDate = '', menuAnim = null;
-function arc(m, b) { // sampled frames from the button's centre, out to the left, then up into place
-  const R = m.getBoundingClientRect(), B = b.getBoundingClientRect(), E = [R.left + R.width / 2, R.top + R.height / 2], A0 = [B.left + B.width / 2, B.top + B.height / 2], Q = [E[0] - R.width * .42, A0[1] + 6], out = [];
-  for (let i = 0; i <= 28; i++) {
-    const t = i / 28, e = 1 - Math.pow(1 - t, 3) * (1 + 2.1 * t * .55), u = 1 - e, x = u * u * A0[0] + 2 * u * e * Q[0] + e * e * E[0], y = u * u * A0[1] + 2 * u * e * Q[1] + e * e * E[1];
-    const sx = B.width / R.width + (1 - B.width / R.width) * Math.pow(e, .8), sy = B.height / R.height + (1 - B.height / R.height) * Math.pow(e, 1.5), rad = 30 + (24 - 30) * e;
-    out.push({ transform: `translate(${x - E[0]}px,${y - E[1]}px) rotate(${-14 * Math.sin(Math.PI * e)}deg) scale(${sx},${sy})`, borderRadius: `${rad / sx}px / ${rad / sy}px`, opacity: Math.min(1, .3 + e * 3) });
-  }
-  return out;
-}
 function menu(on, date) {
   const m = $('#fm'), b = $('#fab'), sc = $('#fs'); if (on === menuOn) return; menuOn = on; menuDate = date || '';
   b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Close menu' : 'Add a session'); b.classList.toggle('open', on); sc.classList.toggle('open', on); menuAnim?.cancel(); menuAnim = null;
   if (on) { m.innerHTML = `<div class="fml">${KINDS.map(k => `<button type="button" ${act('add', k)}><b>${TYPES[k]}</b></button>`).join('')}</div>`; m.hidden = false; m.firstChild.scrollTop = 0; }
   const end = () => { if (!menuOn) { m.hidden = true; m.innerHTML = ''; } };
   if (STILL()) end(); else {
-    const fr = arc(m, b); menuAnim = m.animate(on ? fr : fr.reverse(), { duration: on ? 460 : 240, easing: 'linear', fill: on ? 'none' : 'forwards' }); menuAnim.onfinish = () => { if (!menuOn) { end(); menuAnim?.cancel(); } };
-    if (on) [...m.firstChild.children].forEach((c, i) => c.animate([{ opacity: 0, transform: `translate(${34 + i * 5}px,${26 + i * 4}px)` }, { opacity: 1, transform: `translate(6px,-3px)`, offset: .75 }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 110 + i * 32, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+    const fr = [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }];
+    menuAnim = m.animate(on ? fr : fr.slice().reverse(), { duration: on ? 260 : 180, easing: on ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: on ? 'none' : 'forwards' }); menuAnim.onfinish = () => { if (!menuOn) { end(); menuAnim?.cancel(); } };
   }
   if (on) m.querySelector('button').focus({ preventScroll: true });
 }

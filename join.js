@@ -14,7 +14,7 @@
 .jw p{margin:0;color:#a3adab;font-size:15px}
 .jw label{display:grid;gap:6px;font-size:14px;color:#a3adab}
 .jw input{width:100%;min-height:52px;background:#212727;border:1px solid #2a3131;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;font-size:16px}
-.jw button{min-height:52px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:15px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
+.jw button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:52px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:15px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
 .jw button:disabled{opacity:.55;cursor:default}
 .jw .err{color:#ff8a8a;font-size:14px;min-height:1em}
 .jw table{width:100%;border-collapse:collapse;font-size:14px}
