@@ -35,7 +35,8 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const load = id => { uid = id; const s = lsGet('hcfc-' + id) || {}; mem = s.mem || {}; dirty = s.dirty || {}; };
 const keep = () => lsSet('hcfc-' + uid, { mem, dirty });
-load(lsGet('hcfc-last') || 'local');
+// tm-acct is set by join.js when this device logs back in to another account
+load(lsGet('tm-acct') || lsGet('hcfc-last') || 'local');
 const G = id => { const d = mem[id]; return d && !d.del ? d.v : null; };
 const put = (id, v) => { mem[id] = { v, u: Date.now() }; dirty[id] = 1; keep(); push(id); };
 const drop = id => { mem[id] = { v: null, u: Date.now(), del: true }; dirty[id] = 1; keep(); push(id); };
@@ -65,7 +66,7 @@ function take(snap) {
 async function connect() {
   if (!window.claude?.use) { sync = 'off'; return; }
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  const id = user ? await user.id() : null;
+  const id = lsGet('tm-acct') || (user ? await user.id() : null);
   if (!db || !id) { sync = 'off'; return drawMain(); }
   if (uid !== id) { // first visit on this browser, or another person signed in
     const anon = uid === 'local' ? { mem, dirty } : null; load(id);
@@ -157,7 +158,7 @@ function upNext(t) { const p = prog(), out = []; let n = 0; for (let k = 1; k < 
 function vToday() {
   const p = prog(), t = today(), list = on(t), wk = wkOf(t), next = upNext(t), i = p ? diff(t, p.start) : 0;
   let body;
-  if (!p && !list.length) body = `<div class="car"><div class="card">${bgw('off')}<div class="cardt"><span class="pri day">6 weeks</span></div><div class="cardb"><h2>Off season</h2><p>Gym and runs, planned day by day. Pick a start date and your schedule fills in.</p><div class="row"><button class="btn alt grow" ${act('tab', 'program')}>Preview</button><button class="btn grow" ${act('live')}>Start program</button></div></div></div></div>`;
+  if (!p && !list.length) body = `<div class="car"><div class="card">${bgw('off')}<div class="cardt"><span class="pri day">6 weeks</span></div><div class="cardb"><h2>Off season</h2><p>Gym and runs, planned day by day. Pick a start date and your schedule fills in.</p><div class="row"><button class="btn alt grow" ${act('tab', 'program')}>Preview</button><button class="btn grow" ${act('live')}>Start</button></div></div></div></div>`;
   else if (!list.length) body = `<div class="drop">${p && i < 0 ? `Nothing today. Off season starts ${nice(p.start)}.` : 'Nothing today'}</div>`;
   else body = `<div class="car" id="car" tabindex="0" role="group" aria-label="Today’s workouts">${list.map(card).join('')}</div>`;
   return `${strip(monday(t))}<h1 class="vh">Today</h1><div class="home"><section>${body}</section>${next.length ? `<section><h2 class="lh">Up next</h2>${next.map(([d, l]) => dayRow(d, l.map(s => prow(s)).join(''))).join('')}</section>` : ''}${p && wk >= 0 ? weekCard(wk) : ''}</div>`;
@@ -171,7 +172,7 @@ function vPlan() {
 }
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
-  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start program'}</button></div></div></div>`;
+  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
 }
 const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
 function vProgram() {
@@ -200,7 +201,13 @@ const LOGO = '<svg class="logo" viewBox="0 0 578 605" aria-hidden="true"><path f
 // days in a row with at least one finished session; today only counts once something is done, and doesn't break the run before that
 function streak() { const d = new Set(doneLogs().map(([, l]) => l.d)); let t = today(), n = 0; if (!d.has(t)) t = plus(t, -1); while (d.has(t)) { n++; t = plus(t, -1); } return n; }
 const face = () => { const p = G('me')?.img; return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p || '') ? p : ''; };
-const avatar = () => face() ? `<img class="av" src="${face()}" alt="">` : '<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#2f3838" d="M0 0h40v40H0z"/><circle cx="20" cy="15.500" r="6.500" fill="#e6ecea"/><path fill="#e6ecea" d="M6 40c0-9 6-14.500 14-14.500S34 31 34 40z"/></svg>';
+// default photo: first and last initials in bold black on the brand colour
+const initialsAvatar = (f, l) => { const t = ((f || '').trim()[0] || '') + ((l || '').trim()[0] || ''); return t ? `<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#dfff00" d="M0 0h40v40H0z"/><text x="20" y="20.500" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="${t.length > 1 ? 15 : 18}" fill="#000">${esc(t.toUpperCase())}</text></svg>` : ''; };
+window.initialsAvatar = initialsAvatar;
+const avatar = () => { if (face()) return `<img class="av" src="${face()}" alt="">`; const pr = lsGet('tm-profile') || {}; return initialsAvatar(pr.firstName, pr.lastName) || '<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#2f3838" d="M0 0h40v40H0z"/><circle cx="20" cy="15.500" r="6.500" fill="#e6ecea"/><path fill="#e6ecea" d="M6 40c0-9 6-14.500 14-14.500S34 31 34 40z"/></svg>'; };
+// a photo chosen during sign-up is handed over through tm-face
+window.appFace = () => { const f = lsGet('tm-face'); if (!f) return; lsSet('tm-face', null); try { localStorage.removeItem('tm-face'); } catch { } if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f)) { put('me', { ...(G('me') || {}), img: f }); draw(); } };
+window.appRefresh = () => draw();
 async function setFace(file) {
   try { const b = await createImageBitmap(file), n = Math.min(b.width, b.height), c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 192, 192); put('me', { img: c.toDataURL('image/jpeg', .82) }); draw(); toast('Photo saved'); }
   catch { toast('That file could not be read as a photo'); }
@@ -256,7 +263,7 @@ function oLive({ date }) {
   const d = date, ok = /^\d{4}-\d\d-\d\d$/.test(d), k = ok ? dow(d) : 0;
   return sheet(`<h2 style="padding-right:50px">Off season</h2>${fld('lv', 'Start date')}
   ${ok ? `<div class="dl"><div><small>Week 1, day 1</small><b>${nice(d)}</b></div><div><small>Last session</small><b>${nice(plus(d, 41))}</b></div></div>${k ? `<div class="stackc" style="gap:4px"><p>The plan is written Monday to Sunday. Starting on a ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })} shifts every day, so the Monday gym session lands on ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })}s.</p><button class="link" ${act('lvset', plus(monday(d), 7))}>Use Monday, ${nice(plus(monday(d), 7), { month: 'short', day: 'numeric' })}</button></div>` : '<p>Monday start, so each day matches the plan.</p>'}` : ''}
-  <button class="btn" ${act('golive')} ${ok ? '' : 'disabled'}>${prog() ? 'Save new start date' : 'Start program'}</button>${prog() ? '<small>Sessions you already logged stay with their workouts.</small>' : ''}`);
+  <button class="btn" ${act('golive')} ${ok ? '' : 'disabled'}>${prog() ? 'Save new start date' : 'Start'}</button>${prog() ? '<small>Sessions you already logged stay with their workouts.</small>' : ''}`);
 }
 const KINDS = ['team', 'match', 'gym', 'fitness', 'skill', 'offfeet', 'activation', 'mobility', 'recovery'];
 const libOf = type => Object.entries(LIB).filter(([, s]) => s.type === type);
@@ -309,26 +316,17 @@ function drawPk(first) {
 }
 function closePk(focus) { if (!K) return; const id = K.id; K = null; $('#pk').innerHTML = ''; $('#pk').hidden = true; const el = $('#' + id); el?.setAttribute('aria-expanded', false); if (focus) el?.focus({ preventScroll: true }); }
 
-/* ---------- add menu: grows out of the + button along an arc ---------- */
+/* ---------- add menu: slides up above the + button ---------- */
 const STILL = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let menuOn = false, menuDate = '', menuAnim = null;
-function arc(m, b) { // sampled frames from the button's centre, out to the left, then up into place
-  const R = m.getBoundingClientRect(), B = b.getBoundingClientRect(), E = [R.left + R.width / 2, R.top + R.height / 2], A0 = [B.left + B.width / 2, B.top + B.height / 2], Q = [E[0] - R.width * .42, A0[1] + 6], out = [];
-  for (let i = 0; i <= 28; i++) {
-    const t = i / 28, e = 1 - Math.pow(1 - t, 3) * (1 + 2.1 * t * .55), u = 1 - e, x = u * u * A0[0] + 2 * u * e * Q[0] + e * e * E[0], y = u * u * A0[1] + 2 * u * e * Q[1] + e * e * E[1];
-    const sx = B.width / R.width + (1 - B.width / R.width) * Math.pow(e, .8), sy = B.height / R.height + (1 - B.height / R.height) * Math.pow(e, 1.5), rad = 30 + (24 - 30) * e;
-    out.push({ transform: `translate(${x - E[0]}px,${y - E[1]}px) rotate(${-14 * Math.sin(Math.PI * e)}deg) scale(${sx},${sy})`, borderRadius: `${rad / sx}px / ${rad / sy}px`, opacity: Math.min(1, .3 + e * 3) });
-  }
-  return out;
-}
 function menu(on, date) {
   const m = $('#fm'), b = $('#fab'), sc = $('#fs'); if (on === menuOn) return; menuOn = on; menuDate = date || '';
   b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Close menu' : 'Add a session'); b.classList.toggle('open', on); sc.classList.toggle('open', on); menuAnim?.cancel(); menuAnim = null;
   if (on) { m.innerHTML = `<div class="fml">${KINDS.map(k => `<button type="button" ${act('add', k)}><b>${TYPES[k]}</b></button>`).join('')}</div>`; m.hidden = false; m.firstChild.scrollTop = 0; }
   const end = () => { if (!menuOn) { m.hidden = true; m.innerHTML = ''; } };
   if (STILL()) end(); else {
-    const fr = arc(m, b); menuAnim = m.animate(on ? fr : fr.reverse(), { duration: on ? 460 : 240, easing: 'linear', fill: on ? 'none' : 'forwards' }); menuAnim.onfinish = () => { if (!menuOn) { end(); menuAnim?.cancel(); } };
-    if (on) [...m.firstChild.children].forEach((c, i) => c.animate([{ opacity: 0, transform: `translate(${34 + i * 5}px,${26 + i * 4}px)` }, { opacity: 1, transform: `translate(6px,-3px)`, offset: .75 }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 110 + i * 32, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+    const fr = [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }];
+    menuAnim = m.animate(on ? fr : fr.slice().reverse(), { duration: on ? 260 : 180, easing: on ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: on ? 'none' : 'forwards' }); menuAnim.onfinish = () => { if (!menuOn) { end(); menuAnim?.cancel(); } };
   }
   if (on) m.querySelector('button').focus({ preventScroll: true });
 }
@@ -465,6 +463,7 @@ function oSettings() {
   <div style="display:grid;border-top:1px solid var(--line)">${row('firstName', 'First name', pr.firstName)}${row('lastName', 'Last name', pr.lastName)}${row('email', 'Email', pr.email, 'email')}</div>
   <div class="kv" style="min-height:56px;border-bottom:1px solid var(--line)"><span>Timer sounds</span><button ${act('soundt')} role="switch" aria-checked="${c.sound}" aria-label="Timer sounds" style="width:52px;height:30px;border-radius:99px;background:${c.sound ? 'var(--mint)' : 'var(--up)'};border:1px solid var(--line);position:relative;flex:none"><span style="position:absolute;top:3px;left:${c.sound ? 25 : 3}px;width:22px;height:22px;border-radius:50%;background:${c.sound ? 'var(--on)' : '#dfe6e4'};transition:left .2s"></span></button></div>
   <button class="mi" ${act('tabx', 'progress')}><b class="grow">Workout Log</b>${ic('r')}</button>
+  <button class="mi" ${act('resetask')} style="color:#ff8a8a"><b class="grow">Reset app</b></button>
   <small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small></div>`;
 }
 let shown = '';
@@ -491,7 +490,9 @@ const A = {
   swgo: v => { const key = S.ov.key, s = find(key), x = tpl(v); if (s.add) { const a = G('add_' + s.add); a.every ? put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }) : drop('add_' + s.add); } else put('mv_' + key, { to: 'bench', from: s.date }); put('add_x' + Date.now().toString(36), { type: x.type, title: x.title, ref: v, date: s.date, time: '', note: '' }); S.ov = null; draw(); toast(`${x.title} swapped in`); },
   movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; S.day = d; draw(); toast('Moved to ' + nice(d)); },
   open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
-  settings: () => show({ t: 'settings', back: S.ov }), photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
+  settings: () => show({ t: 'settings', back: S.ov }),
+  resetask: () => show({ t: 'ask', q: 'Reset the app?', b: 'This signs you out on this device and restarts at the welcome screen. Your account and progress stay saved. Use Log back in with your email to restore them.', btns: [['Reset', 'resetok', ''], ['Cancel', 'close', '']], back: S.ov }),
+  resetok: () => window.tmReset?.(), photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
   restday: v => { put('set', { ...cfg(), rest: +v }); draw(); },
   live: () => show({ t: 'live', date: prog()?.start || nextMon() }), lvset: v => { S.ov.date = v; drawOv(); },
   golive: () => { const p = prog(), d = S.ov.date; put('prog', { id: p?.id || 'r' + Date.now().toString(36), start: d, on: true }); S.ov = null; S.tab = 'today'; S.day = today() >= d ? today() : d; draw(); toast(`Off season is live from ${nice(d)}`); },
@@ -549,6 +550,6 @@ let lastDay = today(); setInterval(() => { if (today() !== lastDay) { if (S.day 
 const route = () => { const h = location.hash.slice(1); if ((TABS[h] || h === 'program' || h === 'progress') && h !== S.tab) { S.tab = h; drawMain(); } };
 addEventListener('hashchange', route);
 window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
-const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); connect(); };
+const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); Promise.resolve().then(connect).catch(() => { }).finally(() => window.appFace()); };
 window.claude?.hot?.ready ? claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
