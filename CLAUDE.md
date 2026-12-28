@@ -1,0 +1,1 @@
+Always work on the `preview` branch. After making any change to the files, commit it with a short message describing the change, then run `git push origin preview`. Never push to `main` and never merge into `main`.
