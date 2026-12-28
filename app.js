@@ -35,8 +35,8 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const load = id => { uid = id; const s = lsGet('hcfc-' + id) || {}; mem = s.mem || {}; dirty = s.dirty || {}; };
 const keep = () => lsSet('hcfc-' + uid, { mem, dirty });
-// tm-acct is set by join.js when this device logs back in to another account
-load(lsGet('tm-acct') || lsGet('hcfc-last') || 'local');
+// tm-session ({id, token}) is set by join.js when this device signs up or logs in
+load(lsGet('tm-session')?.id || lsGet('hcfc-last') || 'local');
 const G = id => { const d = mem[id]; return d && !d.del ? d.v : null; };
 const put = (id, v) => { mem[id] = { v, u: Date.now() }; dirty[id] = 1; keep(); push(id); };
 const drop = id => { mem[id] = { v: null, u: Date.now(), del: true }; dirty[id] = 1; keep(); push(id); };
@@ -63,20 +63,42 @@ function take(snap) {
   if (!snap.metadata.fromCache) { sync = 'ok'; Object.keys(dirty).forEach(push); }
   if (ch) { keep(); if (!$('#ov :focus') || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) draw(); else drawMain(); }
 }
+// Calls the Vercel API in /api. Network and server failures carry code 'unavailable' so saves retry.
+async function api(path, { method = 'GET', body, token } = {}) {
+  let res;
+  try {
+    res = await fetch('/api/' + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch { throw Object.assign(new Error('Could not reach the server'), { code: 'unavailable' }); }
+  let data = {}; try { data = await res.json(); } catch { }
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status, code: res.status >= 500 ? 'unavailable' : 'http' });
+  return data;
+}
+window.api = api;
+// The progress list for one account in Neon, shaped like the collection the sync code expects.
+function progressCol(token) {
+  return {
+    doc: id => ({ set: data => api('progress', { method: 'PUT', token, body: { docs: [{ id, data }] } }) }),
+    onSnapshot(cb, fail) {
+      const pull = async () => { try { const r = await api('progress', { token }); cb({ docs: r.docs.map(d => ({ id: d.id, data: () => d.data })), metadata: { fromCache: false } }); } catch (e) { fail(e); } };
+      pull(); setInterval(pull, 30000);
+      addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    }
+  };
+}
 async function connect() {
-  if (!window.claude?.use) { sync = 'off'; return; }
-  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  const id = lsGet('tm-acct') || (user ? await user.id() : null);
-  if (!db || !id) { sync = 'off'; return drawMain(); }
+  const ses = lsGet('tm-session');
+  if (!ses?.id || !ses?.token) { sync = 'off'; return drawMain(); }
+  const id = ses.id;
   if (uid !== id) { // first visit on this browser, or another person signed in
     const anon = uid === 'local' ? { mem, dirty } : null; load(id);
     if (anon) for (const k in anon.dirty) if (!mem[k]) { mem[k] = anon.mem[k]; dirty[k] = 1; }
     lsSet('hcfc-last', id); keep(); lsSet('hcfc-local', null); draw();
   }
-  col = db.collection('data/users/' + id);
+  col = progressCol(ses.token);
   const t = setTimeout(() => { if (sync === 'wait') { sync = 'slow'; drawMain(); } }, 10000);
-  col.onSnapshot(s => { if (!s.metadata.fromCache) clearTimeout(t); take(s); }, () => { clearTimeout(t); sync = 'err'; drawMain(); });
+  col.onSnapshot(s => { clearTimeout(t); take(s); }, () => { clearTimeout(t); sync = 'err'; drawMain(); });
 }
+window.appConnect = () => { if (!col) connect(); };
 
 /* ---------- settings, program, sessions ---------- */
 const cfg = () => ({ unit: 'lb', sound: true, rest: 5, ...G('set') });
