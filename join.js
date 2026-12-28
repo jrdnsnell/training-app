@@ -1,7 +1,6 @@
 /* Team sign-up and log-in (email, first and last name; no password) and progress sync.
    Kept separate from app.js so the existing screens and saved data keys are untouched. */
 (() => {
-  const TEAM = 'data/team';
 
   const css = `
 #jn{position:fixed;inset:0;z-index:20;background:#070909;color:#fff;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-y:auto}
@@ -54,7 +53,8 @@
 <p id="jP">Enter your details to start tracking your progress. No password needed.</p>
 <label>Email<input id="jE" type="email" autocomplete="email"></label>
 <div class="jgrow" id="jN"><label>First name<input id="jF" autocomplete="given-name"></label>
-<label>Last name<input id="jL" autocomplete="family-name"></label></div>
+<label>Last name<input id="jL" autocomplete="family-name"></label>
+<label>Group code<input id="jG" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
 <p class="err" id="jX"></p>
 <button id="jB" type="button">Continue</button>
 </div>
@@ -71,38 +71,30 @@
   const $ = s => document.querySelector(s);
   const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
-  // baseId: this viewer's own id. acct: the account this device is signed in to (tm-acct overrides
-  // baseId after logging back in to another account). app.js reads progress from the same account.
-  let db = null, teamCol = null, baseId = null, acct = null, loadedAcct = null, profile = null, team = null, lastSent = '';
-  const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
-  const signedOut = () => !!ls('tm-out');
-
+  // The signed-in account lives in tm-session ({id, token}); accounts and progress are stored in Neon via /api.
+  let ses = ls0('tm-session'), loadedId = ses?.id || null, profile = ses ? ls0('tm-profile') : null, ready = false, lastSent = '';
+  function ls0(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+  const ls = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+  const api = (path, body) => window.api(path, { method: 'POST', body, token: ses?.token });
   // keep a copy of the profile in this browser so settings and the avatar can show it
   const persist = () => ls('tm-profile', profile);
-  // without the shared database, accounts are kept in this browser only
-  const localAccts = () => ls('tm-accts') || {};
-  const accounts = () => teamCol ? (team || []) : Object.entries(localAccts()).map(([id, v]) => ({ id, ...v }));
-  const byEmail = e => accounts().find(x => (x.email || '').toLowerCase() === e);
-  async function saveAccount(id, prof) {
-    if (teamCol) await teamCol.doc(id).set(prof);
-    else ls('tm-accts', { ...localAccts(), [id]: prof });
-  }
 
   // name and email edited in Settings
   document.addEventListener('change', async e => {
     const k = e.target.dataset?.pf;
     if (!k || !profile) return;
-    const v = e.target.value.trim();
-    if (k === 'email' && !okEmail(v.toLowerCase())) { e.target.value = profile.email || ''; return; }
-    if ((k === 'firstName' || k === 'lastName') && !v) { e.target.value = profile[k === 'firstName' ? 'firstName' : 'lastName'] || ''; return; }
-    profile = { ...profile, [k]: k === 'email' ? v.toLowerCase() : v };
-    persist();
-    if (teamCol) { try { await syncProgress(true); } catch { } }
+    const v = e.target.value.trim(), was = profile[k] || '';
+    if (k === 'email' && !okEmail(v.toLowerCase())) { e.target.value = was; return; }
+    if ((k === 'firstName' || k === 'lastName') && !v) { e.target.value = was; return; }
+    const val = k === 'email' ? v.toLowerCase() : v;
+    profile = { ...profile, [k]: val }; persist(); window.appRefresh?.();
+    try { await api('profile', { [k]: val }); }
+    catch (x) { if (x.status === 409) { profile = { ...profile, [k]: was }; persist(); e.target.value = was; alert(x.message); } }
   });
 
-  // Reads this person's sessions from the app's local copy (the app stores them under hcfc-<id>).
+  // Reads this person's finished sessions from the app's local copy (stored under hcfc-<id>).
   function progress() {
-    const mem = ls('hcfc-' + acct)?.mem || {};
+    const mem = ls0('hcfc-' + ses?.id)?.mem || {};
     let done = 0, lastSession = '';
     for (const k in mem) {
       const d = mem[k];
@@ -112,15 +104,11 @@
     }
     return { done, lastSession };
   }
-
-  async function syncProgress(force) {
-    if (!teamCol || !profile) return;
-    const p = progress();
-    const key = p.done + '|' + p.lastSession;
-    if (!force && key === lastSent) return;
-    lastSent = key;
-    profile = { ...profile, done: p.done, lastSession: p.lastSession, at: Date.now() };
-    await teamCol.doc(acct).set(profile);
+  async function syncProgress() {
+    if (!ses || !profile) return;
+    const p = progress(), key = p.done + '|' + p.lastSession;
+    if (key === lastSent) return;
+    try { await api('profile', p); lastSent = key; } catch { }
   }
 
   // The logo load-in plays on every open. Afterwards new visitors see the intro screen,
@@ -148,56 +136,60 @@
   }
 
   function route() {
-    if (splashDone && team !== null) showJoin(!profile);
+    if (splashDone && ready) showJoin(!profile);
   }
 
   // ---- sign-up and log-in flow ----
-  let mode = 'new', pending = null, photo = '';
+  let pending = null, photo = '';
   const err = m => { $('#jX').textContent = m || ''; };
+  const NEW_P = 'Enter your details and the group code from your coach. No password needed.';
   function openForm(m) {
-    mode = m; err('');
+    err('');
     $('#jsh').hidden = true; $('#jsp').hidden = true; $('#jsf').hidden = false;
     $('#jT').textContent = m === 'new' ? 'Join the team' : 'Welcome back';
-    $('#jP').textContent = m === 'new' ? 'Enter your details to start tracking your progress. No password needed.' : 'Enter the email you signed up with and we will bring back your progress.';
+    $('#jP').textContent = m === 'new' ? NEW_P : 'Enter the email you signed up with and we will bring back your progress.';
     $('#jN').hidden = m !== 'new';
     $('#jB').disabled = false;
     $('#jE').focus({ preventScroll: true });
   }
   function back() { $('#jsf').hidden = true; $('#jsp').hidden = true; $('#jsh').hidden = false; }
 
-  // sign this device in to an account; reload when the progress lives under a different account
-  async function signIn(id, prof) {
-    ls('tm-out', null);
-    ls('tm-acct', id === baseId ? null : id);
-    acct = id; profile = { ...prof }; delete profile.id; persist();
-    if (id !== loadedAcct) { location.reload(); return; }
-    if (teamCol) { try { await syncProgress(true); } catch { } }
-    window.appFace?.(); window.appRefresh?.();
+  // sign this device in; reload only when the app already has another account's progress loaded
+  function signIn(r) {
+    ses = { id: r.id, token: r.token }; ls('tm-session', ses);
+    profile = r.profile; persist();
+    if (loadedId && loadedId !== r.id) { location.reload(); return; }
+    loadedId = r.id;
+    window.appConnect?.(); window.appFace?.(); window.appRefresh?.();
     showJoin(false);
+    syncProgress();
   }
 
   async function submit() {
     const btn = $('#jB');
     const email = $('#jE').value.trim().toLowerCase();
     if (!okEmail(email)) return err('Enter a valid email address.');
-    const found = byEmail(email);
-    if (found) { // already signed up: log straight back in
-      err(''); btn.disabled = true;
-      try { await signIn(found.id, found); } catch { btn.disabled = false; err('Could not log in. Check your connection and try again.'); }
-      return;
-    }
-    if ($('#jN').hidden) { // returning path, email not found: open the sign-up fields, keep the email
-      $('#jT').textContent = 'Join the team';
-      $('#jP').textContent = 'We could not find an account with that email. Add your name to create one.';
-      $('#jN').hidden = false; err('');
-      $('#jF').focus();
-      return;
-    }
-    const first = $('#jF').value.trim(), last = $('#jL').value.trim();
-    if (!first || !last) return err('Enter your first and last name.');
-    err('');
-    pending = { email, firstName: first, lastName: last };
-    showPhoto();
+    err(''); btn.disabled = true;
+    try {
+      // an email that already signed up logs straight back in, from either path
+      try { return signIn(await api('login', { email })); }
+      catch (x) { if (x.status !== 404) throw x; }
+      if ($('#jN').hidden) { // returning path, email not found: open the sign-up fields, keep the email
+        $('#jT').textContent = 'Join the team';
+        $('#jP').textContent = 'We could not find an account with that email. Add your details and the group code from your coach to create one.';
+        $('#jN').hidden = false;
+        $('#jF').focus();
+        return;
+      }
+      const first = $('#jF').value.trim(), last = $('#jL').value.trim(), code = $('#jG').value.trim();
+      if (!first || !last) return err('Enter your first and last name.');
+      if (!code) return err('Enter your group code.');
+      if (!(await api('code', { code })).ok) return err('That group code is not right. Check with your coach.');
+      pending = { email, firstName: first, lastName: last, code };
+      showPhoto();
+    } catch (x) {
+      err(x.status === 500 ? 'Sign-up is not set up yet. Let your coach know.' : 'Could not reach the server. Check your connection and try again.');
+    } finally { btn.disabled = false; }
   }
 
   function showPhoto() {
@@ -214,68 +206,34 @@
   }
   async function finish() {
     const btn = $('#jC'); btn.disabled = true;
-    // a new account gets its own id unless this viewer's id has no account yet
-    const id = accounts().some(x => x.id === baseId) ? 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : baseId;
-    const prof = { ...pending, joined: Date.now() };
     try {
+      const r = await api('signup', pending);
       if (photo) ls('tm-face', photo);
-      await saveAccount(id, prof);
-      await signIn(id, prof);
-    } catch {
-      ls('tm-face', null);
-      $('#jY').textContent = 'Could not save. Check your connection and try again.';
+      signIn(r);
+    } catch (x) {
+      $('#jY').textContent = x.status === 403 ? 'That group code is not right. Go back and check it.' : 'Could not save. Check your connection and try again.';
       btn.disabled = false;
     }
   }
 
-  // Anonymous visitors (e.g. a private window) get a per-browser id so sign-up still shows.
-  function localId() {
-    try {
-      let v = localStorage.getItem('tm-id');
-      if (!v) { v = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('tm-id', v); }
-      return v;
-    } catch { return 'p' + Math.random().toString(36).slice(2, 10); }
-  }
-
   async function start() {
-    let d = null, id = null;
+    if (!ses) { ready = true; return route(); }
+    if (profile) { ready = true; route(); } // cached: open straight away, refresh below
     try {
-      if (window.claude?.use) {
-        const [db0, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-        d = db0;
-        id = user ? await user.id() : null;
-      }
-    } catch { }
-    baseId = id || localId();
-    acct = loadedAcct = ls('tm-acct') || baseId;
-    if (!d) { // no shared database here: keep accounts in this browser only
-      team = [];
-      const old = ls('tm-profile'), a = localAccts();
-      if (old?.email && !Object.keys(a).length) ls('tm-accts', { [acct]: old }); // profile saved before accounts existed
-      profile = signedOut() ? null : localAccts()[acct] || null;
-      route();
-      return;
+      const r = await api('profile', {});
+      profile = r.profile; persist(); window.appRefresh?.();
+    } catch (x) {
+      if (x.status === 401) { ses = null; profile = null; ls('tm-session', null); ls('tm-profile', null); }
     }
-    db = d;
-    teamCol = db.collection(TEAM);
-    teamCol.onSnapshot(s => {
-      if (s.metadata?.fromCache && !s.docs.length) return;
-      team = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => x && x.email);
-      profile = signedOut() ? null : team.find(x => x.id === acct) || null;
-      if (profile) { delete profile.id; persist(); }
-      route();
-      if (profile) syncProgress(false);
-    }, () => {
-      team = team || [];
-      route();
-    });
-    setInterval(() => syncProgress(false), 30000);
+    ready = true; route();
+    syncProgress();
+    setInterval(syncProgress, 30000);
   }
 
   // Reset in Settings: sign this device out so onboarding shows again.
-  // The account and its progress stay saved, so Log back in with the same email restores them.
+  // The account and its progress stay saved in Neon, so Log back in with the same email restores them.
   window.tmReset = () => {
-    ls('tm-out', 1); ls('tm-acct', null); ls('tm-profile', null); ls('tm-face', null);
+    ['tm-session', 'tm-profile', 'tm-face', 'tm-out', 'tm-acct', 'tm-accts', 'tm-id'].forEach(k => ls(k, null));
     location.reload();
   };
 
