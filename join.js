@@ -7,6 +7,7 @@
   const css = `
 #jn,#ad{position:fixed;inset:0;z-index:20;background:#070909;color:#fff;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-y:auto}
 #jn[hidden],#ad[hidden]{display:none}
+#jn.jout{animation:jfade .4s ease reverse both;pointer-events:none}
 .jw{width:min(480px,calc(100% - 32px));margin:0 auto;padding:48px 0 40px;display:grid;gap:16px;align-content:start}
 .jw h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:34px;line-height:1.05;margin:0}
 .jw h2{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:24px;line-height:1.1;margin:0}
@@ -22,8 +23,8 @@
 .jw .tot{color:#dfff00;font-weight:800}
 #jn [hidden]{display:none!important}
 .jst{position:fixed;inset:0}
-.jld{display:grid;place-items:center;background:#070909}
-.jlogo{width:96px;color:#fff;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
+.jld{display:grid;place-items:center;background:#000}
+.jlogo{width:96px;color:#dfff00;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
 .jlogo svg{width:100%;height:auto;display:block}
 @keyframes jin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes jfade{from{opacity:0}to{opacity:1}}
@@ -34,7 +35,7 @@
 .jhero{position:absolute;inset:0;display:grid;align-content:end;gap:14px;padding:24px 22px calc(36px + env(safe-area-inset-bottom,0px));animation:jfade .7s .15s ease both}
 .jhero h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(34px,9vw,52px);line-height:1.02;margin:0;color:#fff}
 .jhero p{margin:0;color:#d5dddb;font-size:16px}
-.jhero button{min-height:56px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:16px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
+.jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:16px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
 
   const LOGO = '<svg viewBox="0 0 578 605" aria-hidden="true"><path fill="currentColor" d="M565.736 114.395C573.166 117.511 578 124.781 578 132.838V262.312C578 273.357 569.046 282.312 558 282.312H459.964C438.128 282.312 432.093 312.312 452.23 320.756L565.734 368.349C573.165 371.465 578 378.735 578 386.793V584.312C578 595.357 569.046 604.312 558 604.312H20C8.95429 604.312 0 595.357 0 584.312V386.793C0 378.735 4.83534 371.465 12.2662 368.349L125.77 320.756C145.907 312.312 139.872 282.312 118.036 282.312H20C8.9543 282.312 0 273.357 0 262.312V132.838C0 124.781 4.83415 117.511 12.2636 114.395L281.264 1.55671C286.212 -0.519136 291.788 -0.519127 296.736 1.55672L565.736 114.395Z"/></svg>';
   // intro: centred logo loads in, then a full image screen with logo and text, then the sign-up form
@@ -109,19 +110,28 @@
     await teamCol.doc(uid).set(profile);
   }
 
-  let introT = null;
-  function startIntro() {
-    clearTimeout(introT);
+  // The logo load-in plays on every open. Afterwards new visitors see the intro screen,
+  // and returning players go straight to the app with their saved progress.
+  let splashDone = false, outT = null;
+  function startSplash() {
+    const j = $('#jn');
+    j.hidden = false;
     $('#jsl').hidden = false; $('#jsh').hidden = true; $('#jsf').hidden = true;
-    introT = setTimeout(() => { $('#jsl').hidden = true; $('#jsh').hidden = false; }, 1800);
+    setTimeout(() => { splashDone = true; route(); }, 1800);
   }
 
   function showJoin(show) {
     const j = $('#jn');
     if (!j) return;
-    const want = !!show && location.hash !== '#admin';
-    if (want && j.hidden) startIntro();
-    j.hidden = !want;
+    clearTimeout(outT);
+    j.classList.remove('jout');
+    if (show) {
+      if (!$('#jsl').hidden) { $('#jsl').hidden = true; $('#jsh').hidden = false; }
+      j.hidden = false;
+    } else if (!j.hidden) {
+      j.classList.add('jout');
+      outT = setTimeout(() => { j.hidden = true; j.classList.remove('jout'); }, 400);
+    }
   }
 
   function gate() {
@@ -153,8 +163,8 @@
   function route() {
     const admin = location.hash === '#admin';
     $('#ad').hidden = !admin;
-    if (admin) { showJoin(false); gate(); }
-    else showJoin(team !== null && !profile);
+    if (admin) { clearTimeout(outT); $('#jn').hidden = true; gate(); }
+    else if (splashDone && team !== null) showJoin(!profile);
   }
 
   async function submit() {
@@ -232,6 +242,8 @@
     $('#jB').onclick = submit;
     $('#jL').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
     addEventListener('hashchange', route);
+    if (location.hash !== '#admin') startSplash();
+    else setTimeout(() => { splashDone = true; }, 0);
     start();
   }
 
