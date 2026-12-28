@@ -1,0 +1,554 @@
+{
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const ds = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ds(new Date());
+const plus = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
+const diff = (a, b) => { const u = s => Date.UTC(...s.split('-').map((x, i) => i === 1 ? x - 1 : +x)); return Math.round((u(a) - u(b)) / 864e5); };
+const dow = s => (pd(s).getDay() + 6) % 7;
+const monday = s => plus(s, -dow(s));
+const nice = (s, o = { weekday: 'short', month: 'short', day: 'numeric' }) => pd(s).toLocaleDateString('en-US', o);
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
+const P = { program: 'M5 4h14v16H5zM9 9h6M9 13h6', x: 'M6 6l12 12M18 6L6 18', ok: 'M5 13l5 5L20 7', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', dots: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', bench: 'M12 4v11M7 10l5 5 5-5M5 20h14', skip: 'M5 5l9 7-9 7zM18 5v14' };
+// solid icons supplied by the owner; a saved heart fills in its outline
+const SOLID = {
+  today: 'M12.66 2.25c-.38-.33-.94-.33-1.32 0l-8 7A.98.98 0 0 0 3 10v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V10a.98.98 0 0 0-.34-.75zM19 20H5v-9.55l7-6.12 7 6.12z',
+  plan: 'M19 4h-2V2h-2v2H9V2H7v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2M5 20V8h14V6v14z',
+  library: 'M11 3h2v18h-2zM15.96 3.22 15 3.5l-.96.28 2.5 8.5 2.5 8.5.96-.28.96-.28-2.5-8.5zM7 3h2v18H7zM3 3h2v18H3z',
+  bolt: 'M19 9h-5V3a1 1 0 0 0-.69-.95c-.41-.13-.86.01-1.12.36l-8 11a1 1 0 0 0-.08 1.04A1 1 0 0 0 5 15h5v6a1 1 0 0 0 1 1c.31 0 .62-.15.81-.41l8-11a1 1 0 0 0 .08-1.04A1 1 0 0 0 19 9z',
+  swap: 'M16.22 2.58V5h-.75c-.6 0-1.16.26-1.54.72L10 10.44 6.07 5.72C5.69 5.26 5.13 5 4.53 5H2v2h2.53l4.17 5-4.17 5H2v2h2.53c.6 0 1.16-.26 1.54-.72L15.47 7h.75v2.42c0 .48.56.75.94.45L22 6l-4.84-3.87a.58.58 0 0 0-.94.45M16.22 14.58V17h-.75l-2.86-3.44-1.3 1.56 2.63 3.16c.38.46.94.72 1.54.72h.75v2.42c0 .48.56.75.94.45L22.01 18l-4.84-3.87a.58.58 0 0 0-.94.45Z',
+  done: 'M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10 10-4.49 10-10S17.51 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8M11 12.59l-2.29-2.3-1.42 1.42 3.71 3.7 5.71-5.7-1.42-1.42z',
+  clock: 'M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10 10-4.49 10-10S17.51 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8M13 7h-2v6h6v-2h-4z',
+  heart: 'M12 4.73a6 6 0 0 0-8.24.23C2.62 6.09 2 7.6 2 9.2s.62 3.11 1.76 4.25l6.83 6.77c.39.38.9.57 1.41.57s1.02-.19 1.41-.57c1.56-1.54 5.31-5.25 6.83-6.77C21.38 12.31 22 10.81 22 9.2s-.62-3.11-1.76-4.24A6 6 0 0 0 12 4.73m6.83 7.3c-1.53 1.53-5.27 5.23-6.83 6.77l-6.83-6.77C4.42 11.28 4 10.27 4 9.2s.42-2.07 1.17-2.83S6.93 5.2 8 5.2s2.07.42 2.83 1.17c.13.13.23.28.37.46.19.26.5.38.82.38.31 0 .63-.17.81-.42.11-.14.21-.29.34-.42 1.51-1.51 4.15-1.51 5.66 0C19.58 7.13 20 8.13 20 9.2s-.42 2.08-1.17 2.83'
+};
+const ic = n => `<svg class="i${SOLID[n] ? ' solid' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SOLID[n] || P[n]}"/>${n === 'heart' ? `<path class="full" d="${SOLID.heart.split('m6.83 7.3')[0]}"/>` : ''}</svg>`;
+let tt; const toast = m => { $('#toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 3200); };
+
+/* ---------- storage: local copy first, then this person's private cloud list ---------- */
+// every document is {v: value, u: saved-at ms, del?: true}
+let mem = {}, dirty = {}, uid = 'local', col = null, sync = 'wait';
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+const load = id => { uid = id; const s = lsGet('hcfc-' + id) || {}; mem = s.mem || {}; dirty = s.dirty || {}; };
+const keep = () => lsSet('hcfc-' + uid, { mem, dirty });
+load(lsGet('hcfc-last') || 'local');
+const G = id => { const d = mem[id]; return d && !d.del ? d.v : null; };
+const put = (id, v) => { mem[id] = { v, u: Date.now() }; dirty[id] = 1; keep(); push(id); };
+const drop = id => { mem[id] = { v: null, u: Date.now(), del: true }; dirty[id] = 1; keep(); push(id); };
+const all = pre => Object.keys(mem).filter(k => k.startsWith(pre) && !mem[k].del).map(k => [k.slice(pre.length), mem[k].v]);
+const wait = {}, busy = {};
+function push(id) { if (!col) return; clearTimeout(wait[id]); wait[id] = setTimeout(() => send(id), 700); }
+async function send(id) {
+  if (busy[id]) return push(id);
+  const d = mem[id]; if (!d || !dirty[id]) return;
+  busy[id] = 1;
+  try { await col.doc(id).set(JSON.parse(JSON.stringify(d))); if (mem[id] === d) { delete dirty[id]; keep(); } sync = 'ok'; }
+  catch (e) { sync = 'err'; if (e?.code === 'unavailable' || e?.code === 'resource_exhausted') setTimeout(() => push(id), 8000); }
+  busy[id] = 0;
+}
+function take(snap) {
+  let ch = false;
+  for (const s of snap.docs) {
+    const c = s.data(), m = mem[s.id]; if (!c || !c.u) continue;
+    const beaten = m && dirty[s.id] && m.u >= c.u && !(s.id.startsWith('log_') && c.v?.st === 'done' && m.v?.st === 'active' && !m.v.redo);
+    if (beaten || (m && m.u === c.u)) continue;
+    if (m && !dirty[s.id] && m.u > c.u) continue; // older cached copy
+    mem[s.id] = JSON.parse(JSON.stringify(c)); delete dirty[s.id]; ch = true;
+  }
+  if (!snap.metadata.fromCache) { sync = 'ok'; Object.keys(dirty).forEach(push); }
+  if (ch) { keep(); if (!$('#ov :focus') || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) draw(); else drawMain(); }
+}
+async function connect() {
+  if (!window.claude?.use) { sync = 'off'; return; }
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  const id = user ? await user.id() : null;
+  if (!db || !id) { sync = 'off'; return drawMain(); }
+  if (uid !== id) { // first visit on this browser, or another person signed in
+    const anon = uid === 'local' ? { mem, dirty } : null; load(id);
+    if (anon) for (const k in anon.dirty) if (!mem[k]) { mem[k] = anon.mem[k]; dirty[k] = 1; }
+    lsSet('hcfc-last', id); keep(); lsSet('hcfc-local', null); draw();
+  }
+  col = db.collection('data/users/' + id);
+  const t = setTimeout(() => { if (sync === 'wait') { sync = 'slow'; drawMain(); } }, 10000);
+  col.onSnapshot(s => { if (!s.metadata.fromCache) clearTimeout(t); take(s); }, () => { clearTimeout(t); sync = 'err'; drawMain(); });
+}
+
+/* ---------- settings, program, sessions ---------- */
+const cfg = () => ({ unit: 'lb', sound: true, rest: 5, ...G('set') });
+const prog = () => { const p = G('prog'); return p?.on ? p : null; };
+const conv = (w, from) => { const to = cfg().unit; from ||= to; return w == null || from === to ? w : from === 'lb' ? w / 2.20462 : w * 2.20462; };
+const r25 = w => Math.round(w / 2.5) * 2.5;
+const tpl = ref => { if (ref === 'offfeet') ref = 'skills'; const m = /^w(\d)d(\d)-/.exec(ref || ''); return m ? planDay(m[1] - 1, +m[2]).find(s => s.ref === ref) : LIB[ref] ? { ref, ...LIB[ref] } : null; };
+const progKey = (p, ref) => `${p.id}-${ref}`;
+const RENAMED = { 'Skills': 'Technical work', 'Off-feet conditioning or skills': 'Technical work', 'Off-feet conditioning or technical work': 'Technical work', 'Upper extras': 'Upper body gym', 'Rest and recover': 'Recovery' };
+const nm2 = t => RENAMED[t] || t;
+const addSess = (id, a, date) => { const t = a.ref && tpl(a.ref); return { ...(t || { time: a.time ? '' : 'Any time', blocks: [] }), key: `a-${id}-${date}`, add: id, date, type: a.type, title: nm2(a.title), at: a.time, note: a.note || t?.note || '', ref: a.ref || '' }; };
+function on(date) {
+  const out = [], p = prog(), mv = Object.fromEntries(all('mv_'));
+  if (p) {
+    const i = diff(date, p.start);
+    if (i >= 0 && i < 42) for (const s of planDay(Math.floor(i / 7), i % 7)) { const key = progKey(p, s.ref); if (!mv[key] || mv[key].to === date) out.push({ ...s, key, date }); }
+    for (const k in mv) if (mv[k].to === date && k.startsWith(p.id + '-')) { const s = tpl(k.slice(p.id.length + 1)); if (s && !out.some(o => o.key === k)) out.push({ ...s, key: k, date, moved: 1 }); }
+  }
+  for (const [id, a] of all('add_')) if (a.date === date || (a.every && date > a.date && dow(date) === dow(a.date) && (!a.until || date <= a.until))) if (!(a.ex || []).includes(date)) out.push(addSess(id, a, date));
+  // recovery only shows when it is the only thing that day
+  return out.some(s => s.type !== 'recovery') ? out.filter(s => s.type !== 'recovery' || s.add || log(s.key)) : out;
+}
+function find(key) {
+  if (key.startsWith('pre-')) return { ...tpl(key.slice(4)), key };
+  if (key.startsWith('a-')) { const date = key.slice(-10), id = key.slice(2, -11), a = G('add_' + id); return a ? addSess(id, a, date) : null; }
+  const i = key.indexOf('-'), s = tpl(key.slice(i + 1)); if (!s) return null;
+  const p = G('prog'), m = /^w(\d)d(\d)/.exec(s.ref), mv = G('mv_' + key);
+  const bn = mv?.to === 'bench'; return { ...s, key, bench: bn, date: (bn ? mv.from : mv?.to) || (p && p.id === key.slice(0, i) ? plus(p.start, (m[1] - 1) * 7 + +m[2]) : G('log_' + key)?.d) };
+}
+const log = k => G('log_' + k), done = k => log(k)?.st === 'done';
+const doneLogs = () => all('log_').filter(([, l]) => l.st === 'done').sort((a, b) => b[1].d.localeCompare(a[1].d) || (b[1].t1 || 0) - (a[1].t1 || 0));
+
+// heaviest set logged for a lift in week 1 of this program run
+function week1(ex) { const p = prog(); if (!p) return null; let best = null; for (const [k, l] of all('log_')) if (k.startsWith(p.id + '-w1d')) for (const s of l.x?.[ex]?.sets || []) if (s.ok && s.w) best = Math.max(best || 0, conv(s.w, l.unit)); return best; }
+function lastSets(ex, not) { const l = doneLogs().find(([k, l]) => k !== not && l.x?.[ex]?.sets?.some(s => s.ok)); return l ? { d: l[1].d, sets: l[1].x[ex].sets.filter(s => s.ok).map(s => ({ ...s, w: conv(s.w, l[1].unit) })) } : null; }
+const fmtW = w => w == null ? '' : String(Math.round(w * 10) / 10);
+
+/* ---------- pictures ---------- */
+const ARTOF = { fitness: 'fitness', gym: 'lower', activation: 'activation', mobility: 'mobility', recovery: 'recovery', team: 'team', match: 'match', skill: 'technical', offfeet: 'conditioning' };
+
+const bg = (n, sm) => `<img class="art" src="bg/${n}${sm ? '-s' : ''}.webp" alt="" decoding="async">`;
+// wide screens get a wide drawing of the same cover
+const bgw = n => `<picture><source media="(min-width:900px)" srcset="bg/${n}-w.webp">${bg(n)}</picture>`;
+const art = (s, sm) => bg(s.bg || ARTOF[s.type] || 'fitness', sm);
+// pitch drawn to scale: 1 unit = 1 metre, goal line at 0, box line at 16.5
+function pitch(x) {
+  const R = RUNS[x.r], legs = x.all65 ? [[0, 65, 'Sprint 0–65m'], [65, 0, 'Walk back', 'e']] : R.legs, cones = x.all65 ? [65] : R.cones, n = legs.length, gap = Math.min(12, 46 / n), y0 = 13 + (46 - gap * (n - 1)) / 2 - (n > 4 ? 0 : 2);
+  return `<svg class="pitch" viewBox="-2 -2 109 72" role="img" aria-label="Field diagram for ${esc(R.name)}: ${esc(legs.map(l => l[2]).filter(Boolean).join(', '))}"><defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0l6 3-6 3z" fill="context-stroke"/></marker></defs>
+  <g fill="none" stroke="#f5f9f7" stroke-opacity=".38" stroke-width=".5"><path d="M0 0h105v68H0zM52.5 0v68M0 13.8h16.5v40.4H0M105 13.8H88.5v40.4H105"/><circle cx="52.5" cy="34" r="9.15"/></g>
+  <path d="M16.5 3v62" stroke="#ffffff" stroke-width=".9"/><text x="18" y="5.6" font-size="3.9" fill="#ffffff">Start: box line</text>
+  ${cones.map((c, i) => `<path d="M${16.5 + c} 7v54" stroke="#dfff00" stroke-width=".3" stroke-dasharray="1 1.4"/><path d="M${14.7 + c} 62h3.6l-1.8-3.8z" fill="#dfff00"/><text x="${16.5 + c}" y="66.4" font-size="3.9" fill="#dfff00" text-anchor="middle">${c}m</text>`).join('')}
+  ${legs.map(([a, b, t, s], i) => { const y = y0 + i * gap, c = s === 'e' ? '#a3a89a' : s === 'v' ? '#dfff00' : '#fff'; return `<path d="M${16.5 + a} ${y}H${16.5 + b}" stroke="${c}" stroke-width="${s === 'e' ? .7 : 1}" ${s === 'e' ? 'stroke-dasharray="1.6 1.2"' : ''} marker-end="url(#ah)"/><circle cx="${16.5 + a}" cy="${y}" r="2.3" fill="${c}"/><text x="${16.5 + a}" y="${y + 1.3}" font-size="3.5" font-weight="700" text-anchor="middle" fill="#0c1010">${i + 1}</text>${t ? `<text x="${Math.min(16.5 + (a + b) / 2, 103 - t.length * .95)}" y="${y - 1.4}" font-size="3.8" text-anchor="middle" fill="${c}">${esc(t)}</text>` : ''}`; }).join('')}</svg>`;
+}
+
+/* ---------- view state ---------- */
+const S = { tab: 'today', day: today(), wk: 0, lib: 'all', jr: true, ov: null };
+const act = (a, v = '') => `data-a="${a}" data-v="${esc(v)}"`;
+const TABS = { today: 'Home', plan: 'Plan', library: 'Library' };
+const fav = ref => !!G('fav_' + ref);
+const count = s => { const x = s.blocks.at(-1), n = x ? x.items.length : 0; return n && s.type === 'gym' ? n + ' exercises' : s.type === 'fitness' ? n + (n > 1 ? ' runs' : ' run') : ''; };
+const clockT = t => new Date('2000-01-01T' + t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const meta = s => [s.at && clockT(s.at), s.time !== 'Any time' && s.time, count(s)].filter(Boolean).join(' • ');
+const syncNote = () => ({ wait: 'Connecting...', ok: 'Synced to your account', off: '', slow: 'Can’t reach your saved data yet. Changes stay on this device until it connects.', err: 'Sync problem. Changes are saved on this device.' })[sync];
+const weekNav = (mon, t) => `<div class="row wn"><b class="grow">${nice(mon, { month: 'long', year: 'numeric' })}</b>${monday(S.day) !== monday(t) || S.day !== t ? `<button class="link" ${act('day', t)}>Today</button>` : ''}<button class="ico" ${act('day', plus(S.day, -7))} aria-label="Previous week">${ic('l')}</button><button class="ico" ${act('day', plus(S.day, 7))} aria-label="Next week">${ic('r')}</button></div>`;
+const wkOf = d => { const p = prog(), i = p ? diff(d, p.start) : -1; return i >= 0 && i < 42 ? Math.floor(i / 7) : -1; };
+
+const est = s => { const x = s.blocks.at(-1)?.items; return s.est || (s.time !== 'Any time' && s.time) || (s.type === 'fitness' && x?.length === 1 && x[0].clock) || ''; };
+const card = s => { const dn = done(s.key); return `<div class="card">${bgw(s.bg || ARTOF[s.type] || 'fitness')}<button class="hit" ${act(dn ? 'open' : 'start', s.key)} aria-label="${dn ? 'View results for' : 'Start'} ${esc(s.title)}"></button><div class="cardt"><span class="pri day">${nice(s.date, { weekday: 'long' })}</span>${dn ? `<span class="pri dn">${ic('done')} Completed</span>` : ''}</div><div class="cardb"><h2>${esc(s.title)}</h2><div class="cf"><p>${esc([s.at && clockT(s.at), est(s), TYPES[s.type]].filter(Boolean).join(' • '))}</p><button class="ico dark" ${act('menu', s.key)} aria-label="Options for ${esc(s.title)}">${ic('dots')}</button></div></div></div>`; };
+function weekCard(wk) {
+  const a = plus(prog().start, wk * 7), ses = [...Array(7)].flatMap((_, k) => on(plus(a, k))), dn = ses.filter(s => done(s.key)).length;
+  return `<section class="panel"><div class="kv"><h3>Week ${wk + 1} of 6</h3></div><div class="bar" role="img" aria-label="${dn} of ${ses.length} sessions done"><i style="width:${ses.length ? dn / ses.length * 100 : 0}%"></i></div><small><b>${dn}</b> of ${ses.length} sessions done</small></section>`;
+}
+// one ring part per workout, first part centred at the top; lit once that workout is done
+const ring = l => { const n = l.length, C = 2 * Math.PI * 20, gap = n > 1 ? Math.min(7, C / n * .3) : 0; return [...l].sort((a, b) => done(b.key) - done(a.key)).map((s, i) => `<circle cx="22" cy="22" r="20" class="${done(s.key) ? 'on' : ''}" stroke-dasharray="${(C / n - gap).toFixed(2)} ${(C - C / n + gap).toFixed(2)}" transform="rotate(${(-90 - 180 / n + 360 / n * i + gap / C * 180).toFixed(2)} 22 22)"/>`).join(''); };
+const dayMark = (d, list) => { const l = on(d), past = d <= today(); return `<i class="wd">${past && !list ? `<svg viewBox="0 0 44 44" aria-hidden="true">${ring(l)}</svg>` : ''}${past && l.length && l.every(s => done(s.key)) ? `<em>${ic('ok')}</em>` : pd(d).getDate()}</i>`; };
+const strip = mon => `<div class="strip" role="group" aria-label="This week">${DAY.map((n, k) => { const d = plus(mon, k), l = on(d); return `<button ${act('goday', d)} class="${d === today() ? 'now' : ''}" ${d === today() ? 'aria-current="date"' : ''} aria-label="${nice(d)}, ${l.filter(s => done(s.key)).length} of ${l.length} workouts done"><span>${n}</span>${dayMark(d)}</button>`; }).join('')}</div>`;
+const dayRow = (d, rows) => `<div class="pday ${d === today() ? 'now' : ''}" id="d-${d}"><div class="pd"><span>${DAY[dow(d)]}</span>${dayMark(d, 1)}</div><div class="stackc" style="gap:8px">${rows}</div></div>`;
+function upNext(t) { const p = prog(), out = []; let n = 0; for (let k = 1; k < (p && p.start > t ? diff(p.start, t) + 15 : 22) && n < 4; k++) { const d = plus(t, k), l = on(d).filter(s => !done(s.key)); if (l.length) { out.push([d, l]); n += l.length; } } return out; }
+function vToday() {
+  const p = prog(), t = today(), list = on(t), wk = wkOf(t), next = upNext(t), i = p ? diff(t, p.start) : 0;
+  let body;
+  if (!p && !list.length) body = `<div class="car"><div class="card">${bgw('off')}<div class="cardt"><span class="pri day">6 weeks</span></div><div class="cardb"><h2>Off season</h2><p>Gym and runs, planned day by day. Pick a start date and your schedule fills in.</p><div class="row"><button class="btn alt grow" ${act('tab', 'program')}>Preview</button><button class="btn grow" ${act('live')}>Start program</button></div></div></div></div>`;
+  else if (!list.length) body = `<div class="drop">${p && i < 0 ? `Nothing today. Off season starts ${nice(p.start)}.` : 'Nothing today'}</div>`;
+  else body = `<div class="car" id="car" tabindex="0" role="group" aria-label="Today’s workouts">${list.map(card).join('')}</div>`;
+  return `${strip(monday(t))}<h1 class="vh">Today</h1><div class="home"><section>${body}</section>${next.length ? `<section><h2 class="lh">Up next</h2>${next.map(([d, l]) => dayRow(d, l.map(s => prow(s)).join(''))).join('')}</section>` : ''}${p && wk >= 0 ? weekCard(wk) : ''}</div>`;
+}
+const thumb = s => `<span class="th">${art(s, 1)}</span>`;
+const prow = (s, lead) => { const dn = done(s.key), m = [lead, s.at && clockT(s.at), s.time !== 'Any time' && s.time].filter(Boolean); return `<div class="prow ${dn ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', s.key)} aria-label="Open ${esc(s.title)}${dn ? ', completed' : ''}"></button><div class="grow">${m.length ? `<small class="${lead ? 'ld' : ''}">${esc(m.join(' • '))}</small>` : ''}<b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div><button class="ico" ${act('menu', s.key)} aria-label="Options for ${esc(s.title)}">${ic('dots')}</button></div>`; };
+function vPlan() {
+  const mon = monday(S.day), t = today(), wk = wkOf(S.day), p = prog();
+  return `<div class="narrow"><div class="row"><h1 class="grow">Weekly plan</h1>${wk >= 0 ? `<span class="tag">Week ${wk + 1} of 6</span>` : ''}</div>${weekNav(mon, t)}
+  ${DAY.map((n, k) => { const d = plus(mon, k); return dayRow(d, on(d).map(s => prow(s)).join('') || `<button class="drop" ${act('formon', d)}>Nothing planned. Tap to add.</button>`); }).join('')}</div>`;
+}
+function offCard(open) {
+  const p = prog(), end = p && plus(p.start, 41);
+  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start program'}</button></div></div></div>`;
+}
+const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
+function vProgram() {
+  const p = prog(), w = S.wk, cur = p ? Math.floor(diff(today(), p.start) / 7) : -1;
+  return `<div class="narrow"><button class="link back" ${act('tab', 'library')}>${ic('l')}Library</button><div class="pgo">${offCard()}</div><div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('wk', k)} aria-pressed="${k === w}">Week ${k + 1}${k === cur ? ' (now)' : ''}</button>`).join('')}</div>
+  
+  ${DAY.map((n, d) => { const date = p && plus(p.start, w * 7 + d); return `<div class="pday ${date === today() ? 'now' : ''}"><div class="pd"><span>${p ? DAY[dow(date)] : n}</span>${p ? dayMark(date, 1) : ''}</div><div class="stackc" style="gap:8px">${planDay(w, d).map(s => { const k = p ? progKey(p, s.ref) : 'pre-' + s.ref, mv = G('mv_' + k); return `<div class="prow ${p && done(k) ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', k)} aria-label="Open ${esc(s.title)}${p && done(k) ? ', completed' : ''}"></button><div class="grow"><small>${esc([s.time, mv && (mv.to === 'bench' ? 'Removed' : 'Moved to ' + nice(mv.to))].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div></div>`; }).join('')}</div></div>`; }).join('')}</div>`;
+}
+const lrow = (ref, s, a = 'open', v = 'pre-' + ref) => `<div class="prow">${thumb(s)}<button class="hit" ${act(a, v)} aria-label="${esc(s.title)}"></button><div class="grow"><small>${esc([TYPES[s.type], s.time].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc(count(s))}</small></div><button class="ico ${fav(ref) ? 'acc fill' : ''}" ${act('fav', ref)} aria-pressed="${fav(ref)}" aria-label="Favorite ${esc(s.title)}">${ic('heart')}</button></div>`;
+const favList = () => all('fav_').map(([r]) => [r, tpl(r)]).filter(x => x[1]);
+function vLibrary() {
+  const ks = ['all', 'favs', 'gym', 'fitness', 'activation', 'mobility', 'recovery', 'skill'], l = S.lib === 'favs' ? favList() : Object.entries(LIB).filter(([, s]) => S.lib === 'all' || s.type === S.lib || (S.lib === 'skill' && s.type === 'offfeet'));
+  return `<h1 style="margin-bottom:16px">Library</h1><h2 class="lh">Programs</h2><div class="car progs" id="pc" tabindex="0" role="group" aria-label="Programs">${offCard(1)}${inCard()}</div><h2 class="lh" style="margin-top:48px">Workouts</h2><div class="chips" role="group" aria-label="Type">${ks.map(k => `<button ${act('lib', k)} aria-pressed="${k === S.lib}">${k === 'all' ? 'All' : k === 'favs' ? 'Favorites' : TYPES[k]}</button>`).join('')}</div>
+  <div class="grid">${l.map(([k, s]) => lrow(k, s)).join('') || '<div class="drop">Tap the heart on a workout to save it here</div>'}</div>`;
+}
+function vProgress() {
+  const L = doneLogs(), p = prog(), mins = L.reduce((t, [, l]) => t + (l.mins || 0), 0), wks = new Set(L.map(([, l]) => monday(l.d))).size;
+  const seen = {}; for (const [, l] of [...L].reverse()) for (const e in l.x || {}) for (const s of l.x[e].sets || []) if (s.ok && s.w) { const w = conv(s.w, l.unit); (seen[e] ||= { f: w, m: w, l: w }).m = Math.max(seen[e].m, w); seen[e].l = w; }
+  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT].map(x => [x.id, x.name])), u = cfg().unit;
+  return `<h1>Journal</h1><div class="stat2"><div><b>${L.length}</b><span>Sessions done</span></div><div><b>${mins >= 60 ? Math.floor(mins / 60) + 'h ' + mins % 60 + 'm' : mins + ' min'}</b><span>Time trained</span></div><div><b>${wks}</b><span>Active weeks</span></div></div>
+  <div class="cols"><div class="stackc" style="gap:20px"><section class="panel"><h3 class="lh3">Lifts</h3>${Object.keys(seen).length ? `<table><thead><tr><th>Exercise</th><th>First</th><th>Latest</th><th>Best</th></tr></thead><tbody>${Object.entries(seen).map(([e, s]) => `<tr><td>${esc(nm[e] || e)}</td><td>${fmtW(s.f)}</td><td>${fmtW(s.l)}</td><td class="acc"><b>${fmtW(s.m)} ${u}</b></td></tr>`).join('')}</tbody></table>` : '<p class="dim">Log weights in a gym session and your lifts show here.</p>'}</section>
+</div>
+  <section class="stackc" style="gap:8px"><h3 style="margin-bottom:8px">Completed workouts</h3>${L.slice(0, 60).map(([k, l]) => `<div class="prow">${thumb(find(k) || { type: l.ty })}<button class="hit" ${act('open', k)} aria-label="Open ${esc(nm2(l.ti))}"></button><div class="grow"><small><span class="acc">${ic('done')} ${nice(l.d)}</span></small><b class="wt">${esc(nm2(l.ti))}</b><small>${[l.mins && l.mins + ' min', l.rpe && 'effort ' + l.rpe + '/10'].filter(Boolean).join(' • ') || TYPES[l.ty]}</small></div></div>`).join('') || '<div class="drop">Finished workouts are listed here</div>'}</section></div>`;
+}
+const LOGO = '<svg class="logo" viewBox="0 0 578 605" aria-hidden="true"><path fill="currentColor" d="M565.736 114.395C573.166 117.511 578 124.781 578 132.838V262.312C578 273.357 569.046 282.312 558 282.312H459.964C438.128 282.312 432.093 312.312 452.23 320.756L565.734 368.349C573.165 371.465 578 378.735 578 386.793V584.312C578 595.357 569.046 604.312 558 604.312H20C8.95429 604.312 0 595.357 0 584.312V386.793C0 378.735 4.83534 371.465 12.2662 368.349L125.77 320.756C145.907 312.312 139.872 282.312 118.036 282.312H20C8.9543 282.312 0 273.357 0 262.312V132.838C0 124.781 4.83415 117.511 12.2636 114.395L281.264 1.55671C286.212 -0.519136 291.788 -0.519127 296.736 1.55672L565.736 114.395Z"/></svg>';
+// days in a row with at least one finished session; today only counts once something is done, and doesn't break the run before that
+function streak() { const d = new Set(doneLogs().map(([, l]) => l.d)); let t = today(), n = 0; if (!d.has(t)) t = plus(t, -1); while (d.has(t)) { n++; t = plus(t, -1); } return n; }
+const face = () => { const p = G('me')?.img; return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p || '') ? p : ''; };
+const avatar = () => face() ? `<img class="av" src="${face()}" alt="">` : '<svg class="av" viewBox="0 0 40 40" aria-hidden="true"><path fill="#2f3838" d="M0 0h40v40H0z"/><circle cx="20" cy="15.500" r="6.500" fill="#e6ecea"/><path fill="#e6ecea" d="M6 40c0-9 6-14.500 14-14.500S34 31 34 40z"/></svg>';
+async function setFace(file) {
+  try { const b = await createImageBitmap(file), n = Math.min(b.width, b.height), c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 192, 192); put('me', { img: c.toDataURL('image/jpeg', .82) }); draw(); toast('Photo saved'); }
+  catch { toast('That file could not be read as a photo'); }
+}
+function drawMain() {
+  const m = $('#main'), y = m.dataset.t === S.tab ? m.scrollTop : 0, cx = $('#car')?.scrollLeft, sx = m.dataset.t === S.tab ? ['#pc', '.chips'].map(q => [q, $('#main ' + q)?.scrollLeft]) : []; m.dataset.t = S.tab;
+
+  m.innerHTML = `<div class="wrap"><div class="top"><button class="lock" ${act('tab', 'today')} aria-label="${prog() ? 'Off season. ' : ''}Go to home">${LOGO}${prog() ? '<b>Off season</b>' : ''}</button><span class="grow"></span><button class="stk" ${act('tab', 'progress')} aria-label="${streak()} day streak. Open your results">${streak()}${ic('bolt')}</button><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>${sync === 'ok' || sync === 'wait' || sync === 'off' ? '' : `<p class="note">${syncNote()}</p>`}${({ today: vToday, plan: vPlan, program: vProgram, library: vLibrary, progress: vProgress })[S.tab]()}</div>`;
+  m.scrollTop = y; for (const [q, x] of sx) if (x) $('#main ' + q).scrollLeft = x;
+  const c = $('#car'); if (c) { if (cx != null) c.scrollLeft = cx; else { const i = on(today()).findIndex(s => !done(s.key)); if (i > 0) c.scrollLeft = c.children[i].offsetLeft - c.children[0].offsetLeft; } }
+  $('#nav').innerHTML = `<div class="pill">${Object.entries(TABS).map(([k, n]) => `<button ${act('tab', k)} aria-label="${n}" ${k === (S.tab === 'program' ? 'library' : S.tab) ? 'aria-current="page"' : ''}>${ic(k)}</button>`).join('')}</div>`;
+}
+
+/* ---------- sheets ---------- */
+const sheet = h => `<div class="sheet" role="dialog" aria-modal="true"><button class="ico x" ${act('close')} aria-label="Close">${ic('x')}</button>${h}</div>`;
+const dose = x => x.k === 'lift' ? `${x.sets} × ${x.reps === 'AMRAP' ? 'AMRAP' : x.reps + ' ' + x.unit}` : x.k === 'run' ? runDose(x) : x.dose || '';
+const repT = x => x.reps.length > 1 ? `${x.reps[0]}–${x.reps.at(-1)}` : x.reps[0];
+const runDose = x => `${repT(x)} ${RUNS[x.r].seq ? 'sequences' : x.reps.at(-1) === 1 ? 'rep' : 'reps'} × ${x.sets} set${x.sets > 1 ? 's' : ''}`;
+const chip = t => t ? `<span class="chip">${esc(t)}</span>` : '';
+const exRow = x => `<div class="er"><b>${esc(x.name)}</b><div class="row" style="gap:8px">${x.k === 'lift' ? `<small>${x.sets}x ${x.reps === 'AMRAP' ? 'AMRAP' : x.reps + ' ' + x.unit} • ${x.rest / 60} min rest</small>` : x.k === 'run' ? `${chip('Run ' + x.r)}<small>${runDose(x)} • ${x.clock}</small>` : x.tip ? `<small>${esc(x.tip)}</small>` : ''}</div></div>`;
+function oPreview({ key }) {
+  const s = find(key), l = log(key); if (!s && !l) return sheet('<h2>Session not found</h2>');
+  if (!s) return sheet(`<h2 style="padding-right:50px">${esc(nm2(l.ti))}</h2><p>${nice(l.d)}</p>${summary(l)}`);
+  const tm = s.time !== 'Any time' && s.time || (s.type === 'fitness' ? '' : s.est) || '', pre = key.startsWith('pre-'), dn = l?.st === 'done', gear = [...new Set(s.blocks.flatMap(b => b.items).map(x => GEAR[x.id]).filter(Boolean))], n = s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? s.blocks.at(-1).items.reduce((t, x) => t + x.sets, 0) : 0;
+  const btn = (i, t, a, v, on) => `<button class="${on ? 'acc fill' : ''}" ${act(a, v)}>${ic(i)}<span>${t}</span></button>`;
+  return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="dtop"><button class="ico dark" ${act('close')} aria-label="Close">${ic('x')}</button><b class="grow">${s.date ? nice(s.date, { weekday: 'long', month: 'long', day: 'numeric' }) : TYPES[s.type]}</b><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>
+  <div class="plb"><div class="dart">${art(s)}</div><div class="dh"><h1>${esc(s.title)}</h1>${gear.length ? `<p>${esc(gear.join(' • '))}</p>` : `<p>${TYPES[s.type]}</p>`}
+  <div class="acts">${s.ref ? btn('heart', fav(s.ref) ? 'Saved' : 'Save', 'fav', s.ref, fav(s.ref)) : ''}${pre ? btn('plan', 'Schedule', 'addref', s.ref) : btn('plan', 'Move', 'moveask', key) + btn('swap', 'Swap', 'swap', key) + btn('done', dn ? 'Results' : 'Mark done', 'finish', key, dn)}</div></div>
+  ${tm || n ? `<div class="stat2">${sets ? `<div><b>${sets}</b><span>Total sets</span></div>` : tm ? `<div><b>${esc(tm)}</b><span>Total workout time</span></div>` : ''}${n ? `<div><b>${n}</b><span>${s.type === 'fitness' ? (n === 1 ? 'Run' : 'Runs') : s.type === 'gym' ? 'Exercises' : 'Steps'}</span></div>` : ''}</div>` : '<div class="drop" style="margin-top:20px">No exercises listed for this workout</div>'}
+  ${dn ? `<div class="panel stackc">${summary(l) || '<p>Completed</p>'}</div>` : ''}${s.note ? `<p class="dim" style="margin:18px 0 0">${esc(s.note)}</p>` : ''}
+  ${s.blocks.filter(b => b.items.length).map(b => `<section><div class="kv sech"><h2>${esc(b.name)}</h2>${b.time ? `<span class="acc">${b.time}</span>` : ''}</div>${b.items.map(x => exRow(x)).join('')}</section>`).join('')}
+  ${l ? `<button class="link" ${act('clear', key)}>Clear this log</button>` : ''}</div>
+  <div class="cta"><button class="btn" ${pre ? act('now', s.ref) : act('start', key)}>${dn ? 'Open workout' : l ? 'Resume workout' : 'Start workout'}</button></div></div>`;
+}
+const mi = (i, t, a, v) => `<button class="mi" ${act(a, v)}>${ic(i)}<b>${t}</b></button>`;
+function oMenu({ key }) {
+  const s = find(key), dn = done(key); if (!s) return '';
+  return sheet(`<div style="padding-right:50px"><small>${nice(s.date)}</small><h2>${esc(s.title)}</h2></div><div>${dn ? '' : mi('program', 'View workout', 'open', key) + mi('swap', 'Swap workout', 'swap', key)}${mi('plan', 'Move to another day', 'moveask', key)}${s.ref ? mi('heart', fav(s.ref) ? 'Remove from favorites' : 'Save to favorites', 'fav', s.ref) : ''}${s.add ? mi('program', 'Edit', 'form', s.add) + mi('x', 'Remove', 'rm', key) : dn ? '' : mi('x', 'Remove from plan', 'bench', key)}${mi('done', dn ? 'Edit results' : 'Mark as done', 'finish', key)}</div>`);
+}
+function oMove({ key }) { const s = find(key); return sheet(`<h2 style="padding-right:50px">Move ${esc(s.title)}</h2>${fld('mv', 'New date')}<button class="btn" ${act('movego', key)}>Move workout</button>`); }
+function oSwap({ key, src }) {
+  const s = find(key), p = prog(), w = wkOf(s.date), team = p && w >= 0 ? Object.values(Object.fromEntries([...Array(7)].flatMap((_, d) => planDay(w, d)).map(x => [x.title, x]))).map(x => [x.ref, x]) : [], l = (src === 'favs' ? favList() : src === 'plan' ? team : Object.entries(LIB)).filter(([, x]) => x.title !== s.title);
+  return sheet(`<div style="padding-right:50px"><small>Swap out ${esc(s.title)}</small><h2>Swap workout</h2></div><div class="chips">${[['lib', 'Library'], ['favs', 'Favorites'], ['plan', 'This week’s plan']].map(([k, n]) => `<button ${act('swsrc', k)} aria-pressed="${k === src}">${n}</button>`).join('')}</div><div class="stackc" style="gap:8px">${l.map(([r, x]) => `<div class="prow">${thumb(x)}<button class="hit" ${act('swgo', r)} aria-label="Swap in ${esc(x.title)}"></button><div class="grow"><small>${esc([TYPES[x.type], x.time].filter(Boolean).join(' • '))}</small><b class="wt">${esc(x.title)}</b></div></div>`).join('') || `<div class="drop">${src === 'favs' ? 'No favorites yet' : 'No program is live this week'}</div>`}</div>`);
+}
+function summary(l) {
+  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT].map(x => [x.id, x])), u = l.unit || 'lb';
+  const g = [['Time', l.mins && l.mins + ' min'], ['Effort', l.rpe && l.rpe + '/10']].filter(x => x[1]);
+  const sets = Object.entries(l.x || {}).filter(([k, v]) => nm[k] && v.sets?.some(s => s.ok));
+  return `${g.length ? `<div class="dl">${g.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>` : ''}${l.note ? `<p>${esc(l.note)}</p>` : ''}${sets.length ? `<div>${sets.map(([k, v]) => `<div class="kv" style="padding:6px 0"><span>${esc(nm[k].name)}</span><b style="text-align:right">${v.sets.filter(s => s.ok).map(s => esc(s.w ? `${fmtW(s.w)} ${u} × ${s.r ?? ''}` : s.r ?? '')).join(', ')}</b></div>`).join('')}</div>` : ''}`;
+}
+const nextMon = () => { const t = today(); return dow(t) === 0 ? t : plus(monday(t), 7); };
+function oLive({ date }) {
+  const d = date, ok = /^\d{4}-\d\d-\d\d$/.test(d), k = ok ? dow(d) : 0;
+  return sheet(`<h2 style="padding-right:50px">Off season</h2>${fld('lv', 'Start date')}
+  ${ok ? `<div class="dl"><div><small>Week 1, day 1</small><b>${nice(d)}</b></div><div><small>Last session</small><b>${nice(plus(d, 41))}</b></div></div>${k ? `<div class="stackc" style="gap:4px"><p>The plan is written Monday to Sunday. Starting on a ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })} shifts every day, so the Monday gym session lands on ${pd(d).toLocaleDateString('en-US', { weekday: 'long' })}s.</p><button class="link" ${act('lvset', plus(monday(d), 7))}>Use Monday, ${nice(plus(monday(d), 7), { month: 'short', day: 'numeric' })}</button></div>` : '<p>Monday start, so each day matches the plan.</p>'}` : ''}
+  <button class="btn" ${act('golive')} ${ok ? '' : 'disabled'}>${prog() ? 'Save new start date' : 'Start program'}</button>${prog() ? '<small>Sessions you already logged stay with their workouts.</small>' : ''}`);
+}
+const KINDS = ['team', 'match', 'gym', 'fitness', 'skill', 'offfeet', 'activation', 'mobility', 'recovery'];
+const libOf = type => Object.entries(LIB).filter(([, s]) => s.type === type);
+function oForm(o) {
+  const f = o.f;
+  return `<div class="sheet pop" role="dialog" aria-modal="true" aria-label="${o.id ? 'Edit session' : 'Add a session'}"><button class="ico x" ${act('close')} aria-label="Close">${ic('x')}</button>
+  <div class="row fh"><div class="grow"><small>${o.id ? 'Edit session' : 'Add a session'}</small><h2>${TYPES[f.type]}</h2></div></div>
+  <label>Name<input id="f-title" data-f="title" maxlength="80" autocomplete="off" value="${esc(f.title)}"></label>
+  ${libOf(f.type).length || f.ref ? fld('f-ref', 'Workout') : ''}
+  <div class="pair">${fld('f-date', 'Date')}${fld('f-time', 'Time')}</div>
+  <div class="${f.every ? 'pair' : ''}">${fld('f-every', 'Repeat')}${f.every ? fld('f-until', 'Until') : ''}</div>
+  <button class="btn" ${act('fsave')}>${o.id ? 'Save changes' : 'Add to schedule'}</button></div>`;
+}
+
+/* ---------- pickers: one dark popover for lists, dates and times ---------- */
+let K = null; // {id, m: month shown}
+function pkDef(id) {
+  const o = S.ov, f = o?.f, F = k => ({ val: f[k] || '', set: v => { f[k] = v; } });
+  switch (id) {
+    case 'f-ref': return { kind: 'list', val: f.ref || '', opts: [['', 'Custom'], ...libOf(f.type).map(([k, s]) => [k, s.title]), ...(f.ref && !LIB[f.ref] ? [[f.ref, tpl(f.ref)?.title || 'Program workout']] : [])],
+      set: v => { const std = !f.title.trim() || f.title === TYPES[f.type] || (f.ref && tpl(f.ref)?.title === f.title); f.ref = v; if (std) f.title = v ? tpl(v).title : TYPES[f.type]; } };
+    case 'f-every': return { kind: 'list', ...F('every'), opts: [['', 'Does not repeat'], ['1', 'Every week']] };
+    case 'f-date': return { kind: 'date', ...F('date') };
+    case 'f-until': return { kind: 'date', ...F('until'), none: 'No end date' };
+    case 'f-time': return { kind: 'time', ...F('time'), none: 'Any time' };
+    case 'lv': case 'mv': return { kind: 'date', val: o.date, set: v => { o.date = v; } };
+    case 'o-reps': case 'o-every': { const p = cur().p, R = RUNS[p.r], rp = id === 'o-reps', l = rp ? p.reps : R.every; return { kind: 'list', val: String((rp ? o.reps : o.every) ?? (rp ? l.at(-1) : l[0])), opts: l.map(n => [String(n), rp ? String(n) : n + ' seconds']), set: v => { o[rp ? 'reps' : 'every'] = +v; C = null; } }; }
+  }
+}
+const pkText = d => d.kind === 'list' ? d.opts.find(x => x[0] === d.val)?.[1] : !d.val ? d.none : d.kind === 'date' ? nice(d.val, { month: 'short', day: 'numeric', year: 'numeric' }) : clockT(d.val);
+const fld = (id, label) => { const d = pkDef(id); return `<div class="fl"><span id="${id}-l">${label}</span><button type="button" class="inp" id="${id}" ${act('pk', id)} aria-haspopup="${d.kind === 'list' ? 'listbox' : 'dialog'}" aria-expanded="${K?.id === id}" aria-labelledby="${id}-l ${id}"><span class="grow ${d.val || d.kind === 'list' ? '' : 'dim'}">${esc(pkText(d))}</span>${ic(d.kind === 'date' ? 'plan' : d.kind === 'time' ? 'clock' : 'down')}</button></div>`; };
+const T12 = v => { const [h, m] = (v || '18:00').split(':').map(Number); return { h: h % 12 || 12, m, p: h < 12 ? 'AM' : 'PM' }; };
+function drawPk(first) {
+  const box = $('#pk'), el = K && $('#' + K.id); if (!el) { K = null; box.innerHTML = ''; box.hidden = true; return; }
+  const d = pkDef(K.id), old = [...box.querySelectorAll('.pcol')].map(c => c.scrollTop); let h = '';
+  const o = (a, v, t, on, x = '') => `<button type="button" ${act(a, v)} class="${on ? 'on' : ''}" ${x}>${t}</button>`;
+  if (d.kind === 'list') h = `<div class="plist" role="listbox">${d.opts.map(([v, t]) => o('pkset', v, `<span class="grow">${esc(t)}</span>${v === d.val ? ic('ok') : ''}`, v === d.val, `role="option" aria-selected="${v === d.val}"`)).join('')}</div>`;
+  if (d.kind === 'date') {
+    const m = K.m, a = monday(m), n = Math.ceil((dow(m) + new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()) / 7) * 7;
+    h = `<div class="row pmh"><b class="grow">${nice(m, { month: 'long', year: 'numeric' })}</b><button type="button" class="ico" ${act('pkm', -1)} aria-label="Previous month">${ic('l')}</button><button type="button" class="ico" ${act('pkm', 1)} aria-label="Next month">${ic('r')}</button></div><div class="pcal">${DAY.map(x => `<small>${x[0]}</small>`).join('')}${[...Array(n)].map((_, i) => { const x = plus(a, i); return o('pkset', x, pd(x).getDate(), x === d.val, `aria-label="${nice(x)}" ${x === today() ? 'aria-current="date"' : ''} ${x.slice(0, 7) === m.slice(0, 7) ? '' : 'data-out'}`); }).join('')}</div>`;
+  }
+  if (d.kind === 'time') { const t = T12(d.val), ms = [...new Set([...Array(12)].map((_, i) => i * 5).concat(d.val ? t.m : []))].sort((x, y) => x - y), on = !!d.val;
+    h = `<div class="ptime"><div class="pcol" role="group" aria-label="Hour">${[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => o('pkt', 'h' + x, x, on && x === t.h)).join('')}</div><div class="pcol" role="group" aria-label="Minutes">${ms.map(x => o('pkt', 'm' + x, String(x).padStart(2, '0'), on && x === t.m)).join('')}</div><div class="pcol" role="group" aria-label="AM or PM">${['AM', 'PM'].map(x => o('pkt', 'p' + x, x, on && x === t.p)).join('')}</div></div>`; }
+  if (d.none || d.kind !== 'list') h += `<div class="row pft">${d.none ? `<button type="button" class="link grow" ${act('pkset', '')}>${d.none}</button>` : ''}${d.kind === 'date' ? `<button type="button" class="link grow" ${act('pkset', today())}>Today</button>` : ''}${d.kind === 'time' ? `<button type="button" class="btn sm" ${act('pkx')}>Done</button>` : ''}</div>`;
+  box.innerHTML = h; box.hidden = false; box.className = 'k-' + d.kind;
+  const f = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; box.style.width = Math.min(W - 24, d.kind === 'list' ? f.width : d.kind === 'date' ? 316 : 260) + 'px';
+  const ph = box.offsetHeight, pw = box.offsetWidth, below = f.bottom + 6 + ph <= H - 10; box.style.left = Math.max(12, Math.min(f.left, W - pw - 12)) + 'px'; box.style.top = (below ? f.bottom + 6 : f.top - 6 - ph >= 10 ? f.top - 6 - ph : Math.max(10, H - ph - 10)) + 'px'; box.style.transformOrigin = below ? 'top' : 'bottom';
+  if (first) { box.querySelectorAll('.pcol,.plist').forEach(c => { const x = c.querySelector('.on') || (c.ariaLabel === 'Hour' ? c.children[6] : null); if (x) c.scrollTop = x.offsetTop - c.clientHeight / 2 + 22; }); if (!STILL()) box.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 140, easing: 'ease-out' }); (box.querySelector('.on') || box.querySelector('[aria-current]') || box.querySelector('button')).focus({ preventScroll: true }); }
+  else box.querySelectorAll('.pcol').forEach((c, i) => { c.scrollTop = old[i] || 0; });
+}
+function closePk(focus) { if (!K) return; const id = K.id; K = null; $('#pk').innerHTML = ''; $('#pk').hidden = true; const el = $('#' + id); el?.setAttribute('aria-expanded', false); if (focus) el?.focus({ preventScroll: true }); }
+
+/* ---------- add menu: grows out of the + button along an arc ---------- */
+const STILL = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+let menuOn = false, menuDate = '', menuAnim = null;
+function arc(m, b) { // sampled frames from the button's centre, out to the left, then up into place
+  const R = m.getBoundingClientRect(), B = b.getBoundingClientRect(), E = [R.left + R.width / 2, R.top + R.height / 2], A0 = [B.left + B.width / 2, B.top + B.height / 2], Q = [E[0] - R.width * .42, A0[1] + 6], out = [];
+  for (let i = 0; i <= 28; i++) {
+    const t = i / 28, e = 1 - Math.pow(1 - t, 3) * (1 + 2.1 * t * .55), u = 1 - e, x = u * u * A0[0] + 2 * u * e * Q[0] + e * e * E[0], y = u * u * A0[1] + 2 * u * e * Q[1] + e * e * E[1];
+    const sx = B.width / R.width + (1 - B.width / R.width) * Math.pow(e, .8), sy = B.height / R.height + (1 - B.height / R.height) * Math.pow(e, 1.5), rad = 30 + (24 - 30) * e;
+    out.push({ transform: `translate(${x - E[0]}px,${y - E[1]}px) rotate(${-14 * Math.sin(Math.PI * e)}deg) scale(${sx},${sy})`, borderRadius: `${rad / sx}px / ${rad / sy}px`, opacity: Math.min(1, .3 + e * 3) });
+  }
+  return out;
+}
+function menu(on, date) {
+  const m = $('#fm'), b = $('#fab'), sc = $('#fs'); if (on === menuOn) return; menuOn = on; menuDate = date || '';
+  b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Close menu' : 'Add a session'); b.classList.toggle('open', on); sc.classList.toggle('open', on); menuAnim?.cancel(); menuAnim = null;
+  if (on) { m.innerHTML = `<div class="fml">${KINDS.map(k => `<button type="button" ${act('add', k)}><b>${TYPES[k]}</b></button>`).join('')}</div>`; m.hidden = false; m.firstChild.scrollTop = 0; }
+  const end = () => { if (!menuOn) { m.hidden = true; m.innerHTML = ''; } };
+  if (STILL()) end(); else {
+    const fr = arc(m, b); menuAnim = m.animate(on ? fr : fr.reverse(), { duration: on ? 460 : 240, easing: 'linear', fill: on ? 'none' : 'forwards' }); menuAnim.onfinish = () => { if (!menuOn) { end(); menuAnim?.cancel(); } };
+    if (on) [...m.firstChild.children].forEach((c, i) => c.animate([{ opacity: 0, transform: `translate(${34 + i * 5}px,${26 + i * 4}px)` }, { opacity: 1, transform: `translate(6px,-3px)`, offset: .75 }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 110 + i * 32, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+  }
+  if (on) m.querySelector('button').focus({ preventScroll: true });
+}
+function oSettingsOld() {
+  const c = cfg();
+  return sheet(`<h2>Settings</h2><div class="row pf"><span class="avl">${avatar()}</span><div class="grow row"><label class="btn sm alt">${face() ? 'Change photo' : 'Add your photo'}<input id="face" type="file" accept="image/*"></label>${face() ? `<button class="link" ${act('noface')}>Remove</button>` : ''}</div></div><div class="kv"><span>Weights in</span><div class="tabs">${['lb', 'kg'].map(u => `<button ${act('unit', u)} aria-pressed="${c.unit === u}">${u}</button>`).join('')}</div></div><div class="kv"><span>Timer sounds</span><div class="tabs">${[['on', true], ['off', false]].map(([n, v]) => `<button ${act('sound', n)} aria-pressed="${c.sound === v}">${n === 'on' ? 'On' : 'Off'}</button>`).join('')}</div></div>
+  <div class="kv"><span>Full recovery day</span><div class="tabs">${[[3, 'Thursday'], [5, 'Saturday']].map(([v, n]) => `<button ${act('restday', v)} aria-pressed="${c.rest === v}">${n}</button>`).join('')}</div></div>
+  <button class="mi" ${act('tabx', 'library')}><b class="grow">Programs</b>${ic('r')}</button><button class="mi" style="margin-top:-18px" ${act('tabx', 'progress')}><b class="grow">Your results and history</b>${ic('r')}</button>
+  <h3>Put it on your home screen</h3><ol><li><b>iPhone:</b> open this page’s link in Safari and sign in to Claude. Tap Share, then Add to Home Screen.</li><li><b>Android:</b> open the link in Chrome and sign in. Open the menu, then Add to Home screen.</li><li><b>Desktop:</b> open the same link in your browser and bookmark it, or install it from the Claude desktop app.</li></ol><small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small><claude-share></claude-share>`);
+}
+function oAsk(o) { return sheet(`<h2 style="padding-right:50px">${esc(o.q)}</h2><p>${esc(o.b)}</p><div class="row">${o.btns.map(([n, a, v], i) => `<button class="btn grow ${i ? 'alt' : ''}" ${act(a, v)}>${esc(n)}</button>`).join('')}</div>`); }
+
+/* ---------- workout player ---------- */
+let T = null, C = null, ac = null;
+const pagesOf = s => { const out = []; for (const b of s.blocks) { const tk = b.items.filter(x => x.k === 'task'); if (tk.length) out.push({ k: 'tasks', name: b.name, time: b.time, items: tk }); for (const x of b.items) if (x.k !== 'task') out.push(x); } return out.length ? out : [{ k: 'open' }]; };
+function ensure(s) { let l = log(s.key); if (!l) { l = { st: 'active', d: s.date || today(), ty: s.type, ti: s.title, t0: Date.now(), x: {}, unit: cfg().unit }; put('log_' + s.key, l); } return l; }
+const edit = (key, fn) => { const l = JSON.parse(JSON.stringify(log(key))); l.x ||= {}; fn(l); put('log_' + key, l); };
+const pageDone = (l, p) => p.k === 'lift' ? (l.x[p.id]?.sets || []).filter(s => s.ok).length >= p.sets : p.k === 'run' ? !!l.x[p.id] : p.k === 'tasks' ? p.items.every(t => l.x[t.id]) : false;
+const setsOf = (l, p) => { const a = (l.x[p.id]?.sets || []).map(s => ({ ...s })); while (a.length < p.sets) a.push({}); return a; };
+const demo = n => `https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' exercise technique')}`;
+function pLift(s, l, p, ps) {
+  const u = l.unit || cfg().unit, W = p.kind === 'w', base = W && s.load > 0 ? week1(p.id) : null, tgt = base ? r25(base * LOAD[s.load]) : null, last = lastSets(p.id, s.key);
+  const more = [p.note && esc(p.note), W && s.load != null && (tgt ? `Target <b class="acc">${fmtW(tgt)} ${u}</b>, ${Math.round(LOAD[s.load] * 100)}% of ${fmtW(base)} ${u} from week 1` : s.load ? `Target is ${Math.round(LOAD[s.load] * 100)}% of week 1. Log week 1 and it is worked out for you.` : 'Choose a moderate weight. Later weeks build on it.'), last && `Last time, ${nice(last.d)}: ${last.sets.map(x => (x.w ? fmtW(x.w) + ' × ' : '') + esc(x.r ?? '')).join(', ')}`].filter(Boolean);
+  return `<div><h1>${esc(s.title)}</h1></div><div class="exs">${ps.map((q, k) => { if (q.k !== 'lift') return ''; const c = q === p; return `<div class="ex ${c ? 'on' : ''}"><button ${act('page', k)} ${c ? 'aria-current="step"' : ''}><span class="grow"><b><em>${q.sets}x</em> ${esc(q.name)}</b><small>${q.reps === 'AMRAP' ? 'AMRAP' : q.reps + ' ' + q.unit} • ${q.rest / 60} min rest</small></span>${pageDone(l, q) ? `<span class="acc">${ic('done')}</span>` : ''}</button>${c ? `<div class="exm">${more.map(m => `<p>${m}</p>`).join('')}<a class="link" href="${demo(p.name)}" target="_blank" rel="noopener">Find a demo on YouTube</a></div>` : ''}</div>`; }).join('')}</div>`;
+}
+function journal(s, l, p) {
+  const u = l.unit || cfg().unit, sets = setsOf(l, p), W = p.kind === 'w', base = W && s.load > 0 ? week1(p.id) : null, hint = base ? r25(base * LOAD[s.load]) : lastSets(p.id, s.key)?.sets[0]?.w ?? null, n = sets.filter(x => x.ok).length;
+  return `<div class="jr"><button class="jh" ${act('jr')} aria-expanded="${S.jr}"><b class="grow">Journal</b><span class="acc">${S.jr ? `${n} of ${sets.length} sets` : 'Track results'}</span><span class="acc">${ic(S.jr ? 'down' : 'up')}</span></button>${S.jr ? `<div class="jb"><div class="set ${W ? '' : 'nw'} sh"><span>Set</span>${W ? `<span>${u}</span>` : ''}<span>${esc(p.unit)}</span><span>Done</span></div>
+  ${sets.map((x, i) => `<div class="set ${W ? '' : 'nw'} ${x.ok ? 'ok' : ''}"><b style="text-align:center">${i + 1}</b>${W ? `<input id="w${i}" inputmode="decimal" aria-label="Set ${i + 1} weight" data-s="w" data-i="${i}" value="${x.w ?? ''}" placeholder="${fmtW(hint ?? sets.slice(0, i).reverse().find(q => q.w != null)?.w)}">` : ''}<input id="r${i}" inputmode="numeric" aria-label="Set ${i + 1} ${esc(p.unit)}" data-s="r" data-i="${i}" value="${x.r ?? ''}" placeholder="${p.reps === 'AMRAP' ? 'max' : p.reps}"><button class="chk" ${act('set', i)} aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${ic('ok')}</button></div>`).join('')}
+  <div class="row">${p.kind === 'h' ? `<button class="btn sm alt" ${act('hold', p.reps)}>Start ${p.reps}s hold</button>` : ''}<button class="link" ${act('addset')}>Add a set</button></div></div>` : ''}</div>`;
+}
+const setRestT = x => x.sets > 1 ? '2 min' + (RUNS[x.r].suggested || x.suggested ? ' (suggested)' : '') : '';
+function pRun(s, l, p) {
+  const R = RUNS[p.r], o = S.ov, reps = o.reps ?? p.reps.at(-1), every = o.every ?? R.every[0], how = p.all65 ? ['Stand on the 18-yard box line in a split stance, front foot on the line. Start the clock.', 'Sprint flat out all the way to the 65m cone (7–8s).', 'Slow down gradually, walk back to the line, and go again on the 20s or 30s clock. Take full recovery if you need it.', 'Stop the set if your times drop off badly.'] : R.how();
+  const grid = [['Reps and sets', runDose(p)], ['Target time', p.all65 ? '7–8s (0–65m)' : R.target], ['Going every', R.everyT], ['Effort', p.effort || R.effort], ['Between sets', setRestT(p)], ['Clock time', p.clock]].filter(x => x[1]);
+  return `<div><h1>${esc(R.name)}</h1><div class="row" style="gap:8px;margin-top:8px">${chip('Run ' + p.r)}${chip(R.cat)}</div></div><div class="two flip"><div class="stackc">${pitch(p)}<p>${esc(p.all65 ? 'One cone at 65m from the 18-yard box line.' : R.marks)}</p><div class="dl">${grid.map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div></div>
+  <div class="stackc"><div class="clock" id="clk"></div>
+  ${p.reps.length > 1 || R.every.length > 1 ? `<div class="${p.reps.length > 1 && R.every.length > 1 ? 'pair' : ''}">${p.reps.length > 1 ? fld('o-reps', R.seq ? 'Sequences' : 'Reps') : ''}${R.every.length > 1 ? fld('o-every', 'Go every') : ''}</div>` : ''}
+  <button class="btn ${l.x[p.id] ? 'alt' : ''}" ${act('rundone')}>${l.x[p.id] ? 'Run done. Tap to undo' : 'Mark run done'}</button></div></div>
+  <div class="stackc"><h3>How to do it</h3><ol>${how.map(h => `<li>${esc(h)}</li>`).join('')}</ol><p><b>${esc(R.cue)}</b></p>${p.note || (R.note && R.note) ? `<small>${esc([p.note, R.note, p.all65 && 'The plan gives no rep count this week. Week 5 was 6 reps, so this is 6 reps, all to 65m.'].filter(Boolean).join(' '))}</small>` : p.all65 ? '<small>The plan gives no rep count this week. Week 5 was 6 reps, so this is 6 reps, all to 65m.</small>' : ''}</div>`;
+}
+const pTasks = (s, l, p) => `<div><h1>${esc(p.name)}</h1>${p.time ? chip(p.time) : ''}</div><div>${p.items.map(t => `<div class="tk" style="align-items:center"><button class="chk ${l.x[t.id] ? 'on' : ''}" ${act('task', t.id)} aria-pressed="${!!l.x[t.id]}" aria-label="${esc(t.name)} done">${ic('ok')}</button><span class="grow"><b>${esc(t.name)}</b>${t.dose ? ` <span class="tag">${esc(t.dose)}</span>` : ''}${t.tip ? `<br><small>${esc(t.tip)}</small>` : ''}</span>${t.secs ? `<button class="btn sm alt" ${act('hold', t.secs)}>${t.secs}s</button>` : ''}</div>`).join('')}</div>`;
+const pOpen = (s, l) => `<h1>${esc(s.title)}</h1>${s.note ? `<p>${esc(s.note)}</p>` : ''}<div class="clock"><small>Time on the clock</small><div class="big" id="el" style="font-size:68px">0:00</div>${s.mins ? `<p>Aim for ${s.mins} minutes</p>` : ''}</div><p style="color:var(--dim)">The clock keeps counting if you lock your phone. Finish when you are done and add how it felt.</p>`;
+function pFinish(s, l) {
+  const f = S.ov.f;
+  return `<h1>${l.st === 'done' ? 'Your results' : 'How did it go?'}</h1><div class="stackc"><span>Effort, 1 easy to 10 all out</span><div class="rpe">${[...Array(10)].map((_, i) => `<button ${act('rpe', i + 1)} aria-pressed="${f.rpe === i + 1}">${i + 1}</button>`).join('')}</div></div>
+  <label>Minutes<input id="g-mins" inputmode="numeric" data-g="mins" value="${esc(f.mins ?? '')}"></label>
+  <label>Notes<textarea id="g-note" rows="3" maxlength="2000" data-g="note">${esc(f.note ?? '')}</textarea></label>`;
+}
+function oPlay(o) {
+  const s = find(o.key), l = log(o.key); if (!s || !l) return ''; const ps = pagesOf(s), fin = o.i >= ps.length, p = ps[o.i], pc = Math.round(ps.filter(q => pageDone(l, q)).length / ps.length * 100);
+  return `<div class="pl" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="plbg">${art(s)}</div><div class="plh"><div class="row" style="flex-wrap:nowrap"><button class="ico" ${act('close')} aria-label="Close and keep progress">${ic('x')}</button><b class="grow pt"><span id="el2"></span> • ${pc}%</b>${fin ? '' : `<button class="skip" ${act('page', o.i + 1)}>${ic('skip')} Skip section</button>`}</div><div class="segs">${ps.length > 1 ? ps.map((q, k) => `<button ${act('page', k)} aria-label="Go to ${esc(q.name || 'step')}"><i class="${k === o.i ? 'c' : ''} ${pageDone(l, q) ? 'd' : ''}"></i></button>`).join('') : ''}</div></div>
+  <div class="plb"><div>${fin ? pFinish(s, l) : ({ lift: pLift, run: pRun, tasks: pTasks, open: pOpen })[p.k](s, l, p, ps)}</div></div>
+  <div class="plf"><div class="dock">${fin || p.k === 'run' || p.k === 'open' ? '' : '<span id="bt"></span><span id="rb"></span>'}${fin ? `<button class="btn alt" ${act('page', o.i - 1)}>Back</button><button class="btn" ${act('save')}>Save session</button>` : `<button class="btn" ${act('page', o.i + 1)}>${o.i + 1 < ps.length ? (ps[o.i + 1].k === 'lift' ? 'Next' : 'Next: ' + esc(ps[o.i + 1].name)) : 'Finish'}</button>`}</div>${!fin && p.k === 'lift' ? journal(s, l, p) : ''}</div></div>`;
+}
+/* timers read the wall clock, so they stay right when the screen sleeps */
+function beep(f = 880, d = .16) { if (!cfg().sound || !ac) return; try { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch { } }
+let lock; async function awake() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { } try { lock = await navigator.wakeLock?.request('screen'); } catch { } }
+function buildClock(p, reps, every) {
+  const R = RUNS[p.r], segs = [{ k: 'ready', dur: 10 }], n = R.seq ? reps * 2 : reps;
+  for (let s = 1; s <= p.sets; s++) {
+    for (let r = 1; r <= n; r++) { let w = p.all65 ? [7, 8] : R.seq && r % 2 === 0 ? R.work2 : p.r === '1' && r === n ? [7, 8] : R.work; segs.push({ k: 'rep', s, r, n, w, dur: s === p.sets && r === n ? w[1] : every, tag: p.r === '1' && !p.all65 && r === n ? 'Final rep: to 65m' : R.seq ? (r % 2 ? 'Short: 72m' : 'Long: 144m') : '' }); }
+    if (s < p.sets) segs.push({ k: 'set', s, dur: 120 });
+  }
+  return { id: p.id, segs, sets: p.sets, easy: R.easy, acc: 0, t0: 0, on: false, last: '' };
+}
+const clockNow = () => { let e = C.acc + (C.on ? (Date.now() - C.t0) / 1000 : 0), i = 0; while (i < C.segs.length && e >= C.segs[i].dur) e -= C.segs[i++].dur; return { i, e }; };
+const segStart = i => C.segs.slice(0, i).reduce((t, x) => t + x.dur, 0);
+function drawClock(force) {
+  const box = $('#clk'), o = S.ov; if (!box || o?.t !== 'play') return; const p = pagesOf(find(o.key))[o.i]; if (p?.k !== 'run') return;
+  if (!C || C.id !== p.id || C.key !== o.key) { C = buildClock(p, o.reps ?? p.reps.at(-1), o.every ?? RUNS[p.r].every[0]); C.key = o.key; force = 1; }
+  const { i, e } = clockNow(), g = C.segs[i], end = !g; if (end && C.on) { C.on = false; C.acc = segStart(C.segs.length) + .01; beep(1200, .7); force = 1; }
+  const go = g?.k === 'rep' && e < g.w[1], left = g ? g.dur - e : 0, idle = !C.on && !C.acc;
+  if (C.on && g) { const s = Math.ceil(left), id = i + ':' + s; if (id !== C.last) { if (s <= 3 && s > 0) beep(660); C.last = id; } if (C.seg !== i) { if (g.k === 'rep') beep(1040, .4); C.seg = i; C.stop = 0; } if (g.k === 'rep' && !go && !C.stop) { C.stop = 1; beep(500, .3); } }
+  const tot = segStart(C.segs.length), n = end ? 'Done' : go ? mmss(Math.floor(e)) : mmss(left), hd = end ? 'Finished' : idle ? 'Interval clock' : g.k === 'ready' ? 'Get ready' : g.k === 'set' ? 'Rest between sets' : go ? 'Run' : C.easy || 'Rest', sub = end ? '' : idle ? `${C.sets} set${C.sets > 1 ? 's' : ''}, ${mmss(tot - 10)} in total` : g.k === 'rep' ? `Set ${g.s} of ${C.sets}, rep ${g.r} of ${g.n}` : g.k === 'set' ? `Set ${g.s + 1} is next` : 'First rep coming up', t2 = !end && !idle && g.k === 'rep' ? (g.tag ? g.tag + '. ' : '') + (go ? `Target ${g.w[1] < 100 ? [...new Set(g.w)].join('–') + 's' : g.w.map(mmss).join('–')}` : 'Next rep starts at zero') : '';
+  const fr = end ? 1 : idle ? 0 : e / g.dur, L = 2 * Math.PI * 88;
+  if (force || !$('#cn')) box.innerHTML = `<b id="ch" style="font-size:20px"></b><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="#2a3131" stroke-width="13"/><circle id="ca" cx="100" cy="100" r="88" fill="none" stroke="#dfff00" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L}" transform="rotate(-90 100 100)"/><text id="cn" class="n" x="100" y="126"></text></svg><span id="cs"></span><small id="c2" style="color:var(--ink);min-height:21px"></small><div class="row" style="justify-content:center"><button class="btn sm" ${act('cplay')}>${end ? 'Restart' : C.on ? 'Pause' : idle ? 'Start clock' : 'Resume'}</button>${idle || end ? '' : `<button class="btn sm alt" ${act('cprev')}>Back</button><button class="btn sm alt" ${act('cskip')}>Skip</button><button class="btn sm alt" ${act('creset')}>Reset</button>`}</div>`;
+  $('#ch').textContent = hd; $('#cn').textContent = idle ? '0:10' : n; $('#cn').style.fontSize = n.length > 4 ? '56px' : ''; $('#cs').textContent = sub; $('#c2').textContent = t2; $('#ca').style.strokeDashoffset = L * (1 - fr); box.classList.toggle('run', !!go && !idle);
+}
+function tickAll() {
+  const o = S.ov; if (o?.t !== 'play') return; const l = log(o.key); if (!l) return;
+  const el = l.st === 'done' ? (l.mins || 0) * 60 : (Date.now() - l.t0) / 1000, tx = el > 6 * 3600 ? '' : mmss(Math.floor(el)); if ($('#el2')) $('#el2').textContent = tx; if ($('#el')) $('#el').textContent = tx || '0:00';
+  const bt = $('#bt');
+  if (T) { const left = (T.end - Date.now()) / 1000, n = Math.ceil(left); if (left <= 0) { beep(1040, .6); try { navigator.vibrate?.(300); } catch { } toast(T.hold ? 'Hold complete' : 'Rest over. Next set.'); T = null; } else if (n <= 3 && T.b !== n) { T.b = n; beep(660); } }
+  if (bt) { const k = T ? (T.hold ? 'Hold' : 'Rest') : ''; bt.className = T ? 'acc' : ''; bt.innerHTML = `<b>${T ? mmss((T.end - Date.now()) / 1000) : tx || '0:00'}</b><small>${k || 'Elapsed'}</small>`; const rb = $('#rb'); if (T && !rb.firstChild) rb.innerHTML = `<button class="btn sm alt" ${act('more')}>+15s</button><button class="btn sm alt" ${act('stop')}>Skip</button>`; if (!T && rb.firstChild) rb.innerHTML = ''; }
+  drawClock();
+}
+setInterval(tickAll, 200);
+
+/* ---------- drawing and events ---------- */
+const OV = { preview: oPreview, menu: oMenu, move: oMove, swap: oSwap, live: oLive, form: oForm, settings: oSettings, ask: oAsk, play: oPlay };
+OV.photo = oPhoto; OV.crop = oCrop;
+
+/* ---------- profile photo: upload, crop and zoom ---------- */
+function oPhoto() {
+  return sheet(`<h2 style="padding-right:50px">Profile photo</h2><div><label class="mi" style="position:relative;cursor:pointer">${ic('plus')}<b>${face() ? 'Change photo' : 'Upload photo'}</b><input id="face" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;min-height:0;opacity:0;cursor:pointer;border:0;padding:0"></label>${face() ? mi('x', 'Remove photo', 'noface') : ''}</div>`);
+}
+function openCrop(file) {
+  const r = new FileReader();
+  r.onload = () => { S.ov = { t: 'crop', src: r.result, x: 0, y: 0, z: 1 }; drawOv(); };
+  r.onerror = () => toast('That file could not be read as a photo');
+  r.readAsDataURL(file);
+}
+function oCrop(o) {
+  return sheet(`<h2 style="padding-right:50px">Adjust photo</h2><p>Drag to move. Use the slider to zoom.</p><div id="crf" style="position:relative;width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;touch-action:none;cursor:grab;background:#000"><img id="cri" src="${o.src}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transform:translate(${o.x}px,${o.y}px) scale(${o.z})"></div><label class="fl">Zoom<input id="crz" type="range" min="1" max="3" step="0.01" value="${o.z}"></label><div class="row"><button class="btn grow" ${act('cropsave')}>Save photo</button><button class="btn alt" ${act('close')}>Cancel</button></div>`);
+}
+const crF = () => $('#crf')?.clientWidth || 260;
+function crClamp(o) { const im = $('#cri'); if (!im?.naturalWidth) return; const F = crF(), s = F / Math.min(im.naturalWidth, im.naturalHeight) * o.z, mx = Math.max(0, s * im.naturalWidth / 2 - F / 2), my = Math.max(0, s * im.naturalHeight / 2 - F / 2); o.x = Math.max(-mx, Math.min(mx, o.x)); o.y = Math.max(-my, Math.min(my, o.y)); }
+function crPaint() { const im = $('#cri'); if (im) im.style.transform = `translate(${S.ov.x}px,${S.ov.y}px) scale(${S.ov.z})`; }
+let crDrag = null;
+document.addEventListener('pointerdown', e => { const f = e.target.closest?.('#crf'); if (!f || S.ov?.t !== 'crop') return; crDrag = { x: e.clientX - S.ov.x, y: e.clientY - S.ov.y }; try { f.setPointerCapture(e.pointerId); } catch { } });
+document.addEventListener('pointermove', e => { if (!crDrag || S.ov?.t !== 'crop') return; S.ov.x = e.clientX - crDrag.x; S.ov.y = e.clientY - crDrag.y; crClamp(S.ov); crPaint(); });
+const crEnd = () => { crDrag = null; };
+document.addEventListener('pointerup', crEnd);
+document.addEventListener('pointercancel', crEnd);
+document.addEventListener('input', e => { if (e.target.id === 'crz' && S.ov?.t === 'crop') { S.ov.z = +e.target.value; crClamp(S.ov); crPaint(); } });
+function cropSave() {
+  const o = S.ov, im = $('#cri');
+  if (!im?.naturalWidth) return toast('Photo is still loading');
+  const F = crF(), s = F / Math.min(im.naturalWidth, im.naturalHeight) * o.z, w = F / s, sx = im.naturalWidth / 2 - o.x / s - w / 2, sy = im.naturalHeight / 2 - o.y / s - w / 2;
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  c.getContext('2d').drawImage(im, sx, sy, w, w, 0, 0, 192, 192);
+  put('me', { img: c.toDataURL('image/jpeg', .82) }); S.ov = null; draw(); toast('Photo saved');
+}
+
+/* ---------- settings: name and email, photo, timer sound, workout log ---------- */
+function oSettings() {
+  const c = cfg(), pr = (() => { try { return JSON.parse(localStorage.getItem('tm-profile')) || {}; } catch { return {}; } })();
+  const row = (k, l, v, t = 'text') => `<label style="display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line);font-size:15px;color:var(--dim)"><span>${l}</span><input data-pf="${k}" type="${t}" value="${esc(v || '')}" autocomplete="${t === 'email' ? 'email' : 'off'}" style="width:100%;min-height:44px;background:transparent;border:0;padding:0;font-size:17px;color:var(--ink);outline:none"></label>`;
+  const pic = avatar().replace('class="av"', 'class="av" style="width:112px;height:112px"');
+  return `<div role="dialog" aria-modal="true" aria-label="Settings" style="position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;padding:calc(12px + var(--st)) 20px calc(40px + var(--sb));display:grid;gap:28px;align-content:start">
+  <div class="row" style="min-height:46px"><button class="ico" ${act('close')} aria-label="Close">${ic('x')}</button><h2 class="grow" style="text-align:center;padding-right:44px">Settings</h2></div>
+  <div style="display:grid;justify-items:center"><button class="avl" ${act('photo')} aria-label="Change profile photo" style="position:relative;padding:0;border-radius:50%;width:112px;height:112px">${pic}<span style="position:absolute;right:-4px;bottom:-2px;color:var(--mint);display:grid;place-items:center;filter:drop-shadow(0 1px 3px #000)"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></span></button></div>
+  <div style="display:grid;border-top:1px solid var(--line)">${row('firstName', 'First name', pr.firstName)}${row('lastName', 'Last name', pr.lastName)}${row('email', 'Email', pr.email, 'email')}</div>
+  <div class="kv" style="min-height:56px;border-bottom:1px solid var(--line)"><span>Timer sounds</span><button ${act('soundt')} role="switch" aria-checked="${c.sound}" aria-label="Timer sounds" style="width:52px;height:30px;border-radius:99px;background:${c.sound ? 'var(--mint)' : 'var(--up)'};border:1px solid var(--line);position:relative;flex:none"><span style="position:absolute;top:3px;left:${c.sound ? 25 : 3}px;width:22px;height:22px;border-radius:50%;background:${c.sound ? 'var(--on)' : '#dfe6e4'};transition:left .2s"></span></button></div>
+  <button class="mi" ${act('tabx', 'progress')}><b class="grow">Workout Log</b>${ic('r')}</button>
+  <small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small></div>`;
+}
+let shown = '';
+function drawOv() {
+  if (K && !S.ov) closePk();
+  const id = S.ov ? S.ov.t + (S.ov.key || '') + (S.ov.i ?? '') : '', sc = $('#ov .plb') || $('#ov .sheet'), y = id === shown && sc ? sc.scrollTop : 0, fresh = id !== shown; shown = id;
+  $('#ov').innerHTML = S.ov ? OV[S.ov.t](S.ov) : ''; $('#app').inert = !!S.ov; const n = $('#ov .plb') || $('#ov .sheet'); if (n) { n.scrollTop = y; if (fresh) { n.tabIndex = -1; n.focus({ preventScroll: true }); n.style.outline = 'none'; $('#ov .ex.on')?.scrollIntoView({ block: 'nearest' }); } } tickAll();
+}
+const draw = () => { drawMain(); drawOv(); };
+const show = o => { S.ov = o; drawOv(); };
+const cur = () => { const o = S.ov, s = find(o.key); return { s, p: pagesOf(s)[o.i], key: o.key }; };
+function newForm(d = {}) { return { type: 'team', title: 'Team training', date: S.tab === 'plan' ? S.day : today(), time: '', every: '', until: '', note: '', ref: '', ...d }; }
+function finishForm(key, l) { const m = l.st === 'done' ? l.mins : l.quick ? null : Math.round((Date.now() - l.t0) / 6e4); return { rpe: l.rpe, mins: m && m <= 300 ? m : l.st === 'done' ? l.mins : '', note: l.note }; }
+function openPlay(key, i) { const s = find(key); if (!s) return; const l = ensure(s), ps = pagesOf(s); let k = i ?? ps.findIndex(p => !pageDone(l, p)); if (k < 0) k = 0; if (!C?.on) C = null; const o = { t: 'play', key, i: k }; if (k >= ps.length) o.f = finishForm(key, l); show(o); }
+const A = {
+  cropsave: () => cropSave(),
+  tab: v => { S.tab = v; if (v === 'program' && prog()) S.wk = Math.min(5, Math.max(0, Math.floor(diff(today(), prog().start) / 7))); try { history.replaceState(null, '', '#' + v); } catch { } drawMain(); },
+  day: v => { S.day = v; drawMain(); }, wk: v => { S.wk = +v; drawMain(); }, lib: v => { S.lib = v; drawMain(); },
+  goday: v => { S.day = v; A.tab('plan'); $('#d-' + v)?.scrollIntoView({ block: 'start' }); }, formon: v => { S.day = v; menu(true, v); }, favs: () => { S.lib = 'favs'; A.tab('library'); }, jr: () => { S.jr = !S.jr; drawOv(); },
+  car: v => { const c = $('#car'); c.scrollBy({ left: v * (c.children[0].offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
+  fav: v => { const was = fav(v); was ? drop('fav_' + v) : put('fav_' + v, { on: 1 }); draw(); toast(was ? 'Removed from favorites' : 'Saved to favorites'); },
+  menu: v => show({ t: 'menu', key: v }), moveask: v => show({ t: 'move', key: v, date: find(v).date }), swap: v => show({ t: 'swap', key: v, src: 'lib' }), swsrc: v => { S.ov.src = v; drawOv(); },
+  bench: v => { const s = find(v); put('mv_' + v, { to: 'bench', from: s.date }); S.ov = null; draw(); toast('Removed from your plan'); },
+  swgo: v => { const key = S.ov.key, s = find(key), x = tpl(v); if (s.add) { const a = G('add_' + s.add); a.every ? put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }) : drop('add_' + s.add); } else put('mv_' + key, { to: 'bench', from: s.date }); put('add_x' + Date.now().toString(36), { type: x.type, title: x.title, ref: v, date: s.date, time: '', note: '' }); S.ov = null; draw(); toast(`${x.title} swapped in`); },
+  movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; S.day = d; draw(); toast('Moved to ' + nice(d)); },
+  open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
+  settings: () => show({ t: 'settings', back: S.ov }), photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
+  restday: v => { put('set', { ...cfg(), rest: +v }); draw(); },
+  live: () => show({ t: 'live', date: prog()?.start || nextMon() }), lvset: v => { S.ov.date = v; drawOv(); },
+  golive: () => { const p = prog(), d = S.ov.date; put('prog', { id: p?.id || 'r' + Date.now().toString(36), start: d, on: true }); S.ov = null; S.tab = 'today'; S.day = today() >= d ? today() : d; draw(); toast(`Off season is live from ${nice(d)}`); },
+  end: () => show({ t: 'ask', q: 'End this program?', b: 'It leaves your schedule. Sessions you finished stay in Progress, and you can set it live again with a new date.', btns: [['End program', 'endok', ''], ['Keep going', 'close', '']] }),
+  endok: () => { put('prog', { ...G('prog'), on: false }); S.ov = null; draw(); toast('Program ended'); },
+  form: v => { const a = G('add_' + v); show({ t: 'form', id: v, f: newForm(a) }); },
+  fab: () => menu(!menuOn), add: v => { const d = menuDate; menu(false); show({ t: 'form', id: '', f: newForm({ type: v, title: TYPES[v], ...(d ? { date: d } : {}) }) }); },
+  pk: v => { if (K?.id === v) return closePk(true); const d = pkDef(v); K = { id: v, m: (d.val || today()).slice(0, 8) + '01' }; $('#' + v).setAttribute('aria-expanded', true); drawPk(true); },
+  pkm: v => { const [y, m] = K.m.split('-').map(Number); K.m = ds(new Date(y, m - 1 + +v, 1)); drawPk(); $(`#pk [data-v="${v}"]`)?.focus(); },
+  pkset: v => { const id = K.id; pkDef(id).set(v); closePk(); drawOv(); $('#' + id)?.focus({ preventScroll: true }); },
+  pkt: v => { const d = pkDef(K.id), t = T12(d.val); if (!d.val) t.m = 0; if (v[0] === 'p') t.p = v.slice(1); else t[v[0]] = +v.slice(1); d.set(`${String(t.h % 12 + (t.p === 'PM' ? 12 : 0)).padStart(2, '0')}:${String(t.m).padStart(2, '0')}`); drawOv(); $('#' + K.id).setAttribute('aria-expanded', true); drawPk(); $(`#pk [data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  pkx: () => closePk(true),
+  addref: v => { const s = tpl(v); show({ t: 'form', id: '', f: newForm({ type: s.type, title: s.title, ref: v, }) }); },
+  now: v => { const s = tpl(v), id = 'x' + Date.now().toString(36); put('add_' + id, { type: s.type, title: s.title, ref: v, date: today(), time: '', note: '' }); awake(); openPlay(`a-${id}-${today()}`); drawMain(); },
+  noface: () => { drop('me'); S.ov = S.ov?.back || null; draw(); },
+  tabx: v => { S.ov = null; drawOv(); A.tab(v); },
+  fsave: () => { const { f, id } = S.ov; if (!f.title.trim()) return toast('Give it a name'); if (!/^\d{4}-\d\d-\d\d$/.test(f.date)) return toast('Pick a date'); const old = id && G('add_' + id); put('add_' + (id || 'x' + Date.now().toString(36)), { ...f, title: f.title.trim(), ex: old?.ex || [] }); S.ov = null; S.day = f.date; S.tab = f.date === today() ? 'today' : 'plan'; draw(); toast(id ? 'Saved' : 'Added to your schedule'); },
+  rm: v => { const s = find(v), a = G('add_' + s.add); show({ t: 'ask', q: `Remove ${s.title}?`, b: a.every ? 'This session repeats every week.' : 'It leaves your schedule.', btns: a.every ? [['Only this day', 'rm1', v], ['Every week', 'rmall', s.add]] : [['Remove', 'rmall', s.add], ['Keep it', 'close', '']] }); },
+  rm1: v => { const id = v.slice(2, -11), a = G('add_' + id); put('add_' + id, { ...a, ex: [...(a.ex || []), v.slice(-10)] }); S.ov = null; draw(); }, rmall: v => { drop('add_' + v); S.ov = null; draw(); toast('Removed'); },
+  clear: v => show({ t: 'ask', q: 'Clear this log?', b: 'The sets, times and notes you saved for this session are deleted.', btns: [['Clear log', 'clearok', v], ['Keep it', 'open', v]] }), clearok: v => { drop('log_' + v); S.ov = null; draw(); },
+  start: v => { awake(); openPlay(v); }, finish: v => { const s = find(v), had = log(v); ensure(s); if (!had) edit(v, l => { l.quick = 1; }); openPlay(v, pagesOf(s).length); },
+  page: v => { const o = S.ov, l = log(o.key), n = pagesOf(find(o.key)).length; o.i = +v; o.reps = o.every = null; C = null; if (o.i >= n && !o.f) o.f = finishForm(o.key, l); if (T?.hold) T = null; drawOv(); },
+  set: v => { awake(); const { p, key, s } = cur(), i = +v, l0 = log(key), was = setsOf(l0, p)[i].ok; let left = 0;
+    edit(key, l => { const a = setsOf(l, p), x = a[i]; x.ok = !was; if (x.ok) { if (p.kind === 'w' && x.w == null) { const n = num($('#w' + i)?.placeholder) ?? a.slice(0, i).reverse().find(q => q.w != null)?.w; if (n != null) x.w = n; } if (x.r == null && p.reps !== 'AMRAP') x.r = p.reps; } l.x[p.id] = { sets: a }; left = a.filter(q => !q.ok).length; });
+    T = was ? null : { end: Date.now() + p.rest * 1000 }; drawOv(); if (!was && !left) toast('Exercise complete'); },
+  addset: () => { const { p, key } = cur(); edit(key, l => { l.x[p.id] = { sets: [...setsOf(l, p), {}] }; }); drawOv(); },
+  hold: v => { awake(); T = { end: Date.now() + v * 1000, hold: 1 }; tickAll(); }, more: () => { if (T) { T.end += 15000; T.b = 0; tickAll(); } }, stop: () => { T = null; tickAll(); },
+  task: v => { const { key } = cur(); edit(key, l => { if (l.x[v]) delete l.x[v]; else l.x[v] = 1; }); drawOv(); }, rundone: () => { const { p, key } = cur(); edit(key, l => { if (l.x[p.id]) delete l.x[p.id]; else l.x[p.id] = 1; }); drawOv(); if (C) drawClock(1); },
+  rpe: v => { S.ov.f.rpe = +v; drawOv(); },
+  save: () => { const o = S.ov, f = o.f; edit(o.key, l => { l.st = 'done'; l.t1 ||= Date.now(); l.rpe = f.rpe ?? null; const n = num(f.mins); l.mins = n == null ? null : Math.round(n); l.note = (f.note || '').trim(); delete l.quick; }); T = C = null; S.ov = null; draw(); toast('Session saved'); },
+  cplay: () => { awake(); if (C.on) { C.acc += (Date.now() - C.t0) / 1000; C.on = false; } else { if (clockNow().i >= C.segs.length) { C.acc = 0; C.seg = null; } C.t0 = Date.now(); C.on = true; } drawClock(1); },
+  cskip: () => { const { i } = clockNow(); C.acc = segStart(i + 1) + .001; C.t0 = Date.now(); drawClock(1); }, cprev: () => { const { i, e } = clockNow(); C.acc = segStart(e > 2 ? i : Math.max(0, i - 1)); C.t0 = Date.now(); C.seg = null; drawClock(1); }, creset: () => { C = null; drawClock(1); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (K && !e.target.closest('#pk')) { const same = b?.dataset.a === 'pk' && b.dataset.v === K.id; closePk(same); if (same || !b) return; }
+  if (menuOn && !e.target.closest('#fm') && b?.dataset.a !== 'fab') return menu(false);
+  if (b) return A[b.dataset.a](b.dataset.v);
+  if (e.target.id === 'ov' && S.ov?.t !== 'play' && S.ov?.t !== 'form') A.close();
+});
+addEventListener('resize', () => { if (K) drawPk(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (K) closePk(true); else if (menuOn) { menu(false); $('#fab').focus(); } else if (S.ov) A.close(); }
+  const box = e.target.closest?.('#pk .pcal,#pk .plist,#pk .pcol,#fm'), st = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (box && st) { e.preventDefault(); const l = [...box.querySelectorAll('button')], cal = box.classList.contains('pcal'); if (box.classList.contains('pcol') && /Left|Right/.test(e.key)) { const c = st > 0 ? box.nextElementSibling : box.previousElementSibling; (c?.querySelector('.on') || c?.querySelector('button'))?.focus(); } else l[l.indexOf(document.activeElement) + st * (cal && /Up|Down/.test(e.key) ? 7 : 1)]?.focus(); }
+  if (e.target.id === 'car' && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); A.car(e.key === 'ArrowLeft' ? -1 : 1); } });
+document.addEventListener('change', e => { if (e.target.id === 'face' && e.target.files[0]) openCrop(e.target.files[0]); });
+document.addEventListener('input', e => {
+  const d = e.target.dataset, v = e.target.value;
+  if (d.s) { const { p, key } = cur(), n = num(v); edit(key, l => { const a = setsOf(l, p); a[d.i][d.s] = n; l.x[p.id] = { sets: a }; }); }
+  if (d.g) S.ov.f[d.g] = v;
+  if (d.f) S.ov.f[d.f] = v;
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (C?.on) awake(); tickAll(); } });
+let lastDay = today(); setInterval(() => { if (today() !== lastDay) { if (S.day === lastDay) S.day = today(); lastDay = today(); if (!S.ov) drawMain(); } }, 30000);
+const route = () => { const h = location.hash.slice(1); if ((TABS[h] || h === 'program' || h === 'progress') && h !== S.tab) { S.tab = h; drawMain(); } };
+addEventListener('hashchange', route);
+window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
+const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); connect(); };
+window.claude?.hot?.ready ? claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
