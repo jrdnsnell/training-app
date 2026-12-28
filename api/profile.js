@@ -9,7 +9,7 @@ export default route(['POST'], async (req, res, b) => {
   const done = Number.isInteger(b.done) && b.done >= 0 ? b.done : p.sessions_done;
   const lastSession = typeof b.lastSession === 'string' ? b.lastSession.slice(0, 10) : p.last_session;
   try {
-    const [u] = await sql`UPDATE players SET email = ${email}, first_name = ${first}, last_name = ${last},
+    const [u] = await sql`UPDATE training_players SET email = ${email}, first_name = ${first}, last_name = ${last},
       sessions_done = ${done}, last_session = ${lastSession}, updated = now() WHERE id = ${p.id} RETURNING *`;
     res.json({ profile: profileOf(u) });
   } catch (e) {
