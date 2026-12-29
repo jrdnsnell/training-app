@@ -41,6 +41,7 @@ const loadNote = w => w === 0 ? 'Choose moderate weights. You will build on thes
   : 'Hold at 110% of your week 1 weight.';
 
 /* ---------- Runs ---------- */
+// Runs with a desc show that text instead of the diagram and steps. They get an interval clock only if they have work/every.
 // every/reps with two or more values become a choice. leg = [from, to, label, style] in meters from the 18-yard box line
 const RUNS = {
   '1': { name: '45m sprint intervals', cat: 'Sprint interval training', marks: 'Cones at 45m and 65m from the 18-yard box line.', cones: [45, 65],
@@ -69,11 +70,8 @@ const RUNS = {
     how: () => ['Start on the 18-yard box line with a running clock.', 'Run 20 seconds at 110–120% of your MAS, aiming to reach the cone right on 20s.', 'Stop, turn, and rest for the remaining 20 seconds (20 on, 20 off).', 'Run the next rep back toward the start line. Always early or late? Move the cone.'],
     cue: 'Fast, steady stride held for the full 20 seconds. Same pace every rep.',
     note: 'On a 105m pitch this cone is about 68.5m out (the program quotes about 88m). Set it where you arrive on 20s.' },
-  '4C': { name: 'Broken bronco', cat: 'Short aerobic intervals', marks: 'Cones at 20m, 40m and 65m from the 18-yard box line.', cones: [20, 40, 65],
-    target: '50–60s', work: [50, 60], every: [120], everyT: '120s', effort: '75%',
-    legs: [[0, 20, ''], [20, 0, ''], [0, 40, ''], [40, 0, ''], [0, 65, 'All legs at 75%'], [65, 0, '']],
-    how: () => ['Start on the 18-yard box line with a running clock.', 'Run to 20m and back, 40m and back, then 65m and back, all at 75%. That is one rep (50–60s).', 'Finished in under 50 seconds? Do 2 push-ups before the next rep.', 'Rest until the 120s mark, then go again.'],
-    cue: 'Hold 75% the whole way. Going out too fast on the 20m leg costs you on the 65m leg.' },
+  '4C': { name: 'Bronco Runs',
+    desc: 'Run to the 20m line and back, then to the 40m line and back, then to the 60m line and back. Repeat 5 times, continuously, with no rest between repetitions. The clock starts and stops at the 0m line. Record your finish time. As a guide, elite male footballers typically record below 4:45, with exceptional performances under 4:30.' },
   '4D': { name: '50m returns', cat: 'Short aerobic intervals', marks: 'One cone 65m from the goal line, about 48m beyond the box line.', cones: [48],
     target: '19–21s', work: [19, 21], every: [40, 45], everyT: '40–45s', effort: '75%', suggested: true,
     legs: [[0, 48, 'Out 48m at 75%'], [48, 0, 'Back 48m (96m in total)']],
@@ -94,12 +92,16 @@ const RUNS = {
     legs: [[0, 72, 'Hard: length 1'], [72, 0, 'Length 2'], [0, 72, 'Length 3 (42–44s in total)'], [72, 58, 'Easy 14m', 'e']],
     how: () => ['Start on the 18-yard box line with a running clock.', 'Hard: run 3 continuous lengths (out, back, out again; about 200m). Target 42–44s.', 'Easy: walk or jog about 14m back for the rest of the minute.', 'On 60s, start the next hard rep.'],
     cue: 'Even pacing: each of the three lengths should take about 14 seconds.' },
-  '5C': { name: '1km repeats', cat: 'Long aerobic intervals', marks: 'No cones. Use the two 18-yard box lines, about 72m apart.', cones: [],
-    target: '4:00–4:30 per rep', work: [240, 270], every: [360], everyT: '6 minutes', effort: 'Sustained aerobic pace',
-    legs: [[0, 72, 'Length 1'], [72, 0, 'Length 2'], [0, 72, 'Keep going...'], [72, 0, 'Length 10 ends at the start']],
-    how: () => ['Start on the 18-yard box line with a running clock.', 'Run box line to box line continuously for 10 lengths (count them). Target 4:00–4:30.', 'Walk and recover until the 6-minute mark (about 90s–2 min rest).', 'Start the next rep on the 6-minute mark.'],
-    cue: 'Sustained, conversational-hard pace. Aim for the same time on every rep.',
-    note: 'Called 1km, but 10 box-to-box lengths are about 720m. Follow the 10-length, 4:00–4:30 target.' }
+  '5C': { name: '1 Mile Tempo Run',
+    desc: 'Run one mile at a steady, comfortably hard effort. Start controlled and hold the same effort through the finish. On a scale of 1 to 10, aim for about 7: you can speak in short phrases but not hold a full conversation. The 6:30 to 7:00 mile pace from Wednesdays is a reference only.' },
+  'mile': { name: '1 Mile Aerobic Run', desc: 'Run 1 mile at a 6:30 pace.' },
+  'mile2': { name: '1 Mile Aerobic Run x2', desc: 'Run 1 mile at a 7:00 pace. Rest 5 minutes, then run a second mile at a 7:00 pace.' },
+  '2mile': { name: '2 Mile Aerobic Run', desc: 'Run 2 miles at a 6:30 pace.' },
+  'pyramid': { name: 'Pyramid Sprints', desc: 'Set cones at 10, 20, 30, 40, 50 and 60 yards. Sprint out to each cone and trot back to the start. Do 6 sprints to 10 yards, 5 to 20, 4 to 30, 3 to 40, 2 to 50 and 1 to 60. Complete 2 sets with 3 minutes rest between sets.' },
+  'pitch': { name: 'Full Pitch Runs', work: [20, 20], every: [30], setRest: 90,
+    desc: 'Run the length of the pitch (100m) in 20 seconds. Rest 10 seconds. Repeat 8 times, recover for 90 seconds, then complete 3 sets.' },
+  'boxhalf': { name: 'Box to Half Sprints', work: [6, 6], every: [12], setRest: 60,
+    desc: 'Run from the box to half in 6 seconds. Rest 6 seconds. Repeat 8 times, recover for 1 minute, then complete 5 sets.' }
 };
 const run = (r, reps, sets, clock, extra) => ({ k: 'run', id: 'r' + r, r, name: RUNS[r].name, reps, sets, clock, ...extra });
 
@@ -117,48 +119,35 @@ const GYM_WARM = { name: 'Warm-up', items: [task('act', 'Activation')] };
 const warmup = cod => ({ type: 'activation', title: 'Run warm-up', time: '10–15 min', note: 'Do this before every running session.', blocks: [{ name: 'Warm-up', items: WARM(cod) }] });
 // 20 sets, each with the program's 2 min rest plus about 45 s of work
 const GYM_EST = '~55 min';
-// day totals from the run program: warm-up, runs and the gaps between them
-const RUN_EST = { 2: ['32–37', '47–53', '64–72', '71–82', '64–75', '74–87'], 4: [0, 0, 0, '13–19', '14–26', '14–26'], 6: ['38–45', '48–56', '53–63', '60–72', '62–77', '70–87'] };
-const gymA = w => ({ type: 'gym', title: 'Gym session A', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_A }] });
-const gymB = w => ({ type: 'gym', title: 'Gym session B', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_B }] });
+// day totals from the run program: warm-up, runs and the gaps between them. No entry = no time shown.
+const RUN_EST = { 4: [0, 0, 0, '13–19'] };
+const gymA = w => ({ type: 'gym', title: 'Lower Strength', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_A }] });
+const gymB = w => ({ type: 'gym', title: 'Lower Power', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_B }] });
 const circuit = () => ({ type: 'gym', title: 'Full circuit', blocks: [GYM_WARM, { name: 'Circuit', items: CIRCUIT }] });
 const upper = () => ({ type: 'gym', title: 'Upper body gym', bg: 'upper', est: '75 min', blocks: [GYM_WARM, { name: 'Upper body', items: [] }] });
 const mobility = () => ({ type: 'mobility', title: 'Mobility session', blocks: [] });
 const recovery = () => ({ type: 'recovery', title: 'Recovery', est: '45 min', blocks: [{ name: 'Recovery day', items: [task('mob', 'Mobility session'), task('bike', 'Bike or jog'), task('foam', 'Stretch and foam roll')] }] });
 const tech = () => ({ type: 'skill', title: 'Technical work', est: '60 min', blocks: [] });
-const fitness = (title, runs, warm) => ({ type: 'fitness', title, note: 'Take 2–3 minutes between runs to reset. Walk and breathe down at the end.', blocks: [...(warm ? [{ name: 'Warm-up', time: '10–15 min', items: WARM(hasCod([0, runs])) }] : []), { name: 'Runs', items: runs }] });
+const fitness = (title, runs, warm) => ({ type: 'fitness', title, note: runs.some(x => RUNS[x.r].desc) ? '' : 'Take 2–3 minutes between runs to reset. Walk and breathe down at the end.', blocks: [...(warm ? [{ name: 'Warm-up', time: '10–15 min', items: WARM(hasCod([0, runs])) }] : []), { name: 'Runs', items: runs }] });
 
 const WEEKS = 6;
-const WED = [
-  ['Hard easies', [run('5A', [6], 4, '~22 min')]],
-  ['MAS and double hard easies', [run('4B', [8], 2, '~13 min'), run('5B', [6], 3, '~22 min')]],
-  ['Tempos, MAS, double hard easies', [run('4A', [8], 1, '~5–6 min'), run('4B', [10], 2, '~15 min'), run('5B', [6], 4, '~30 min')]],
-  ['Sprints, tempos, returns, hard easies', [run('1', [4], 1, '~2 min'), run('4A', [12], 1, '~8–9 min'), run('4D', [10], 2, '~15–17 min'), run('5B', [6], 4, '~30 min')]],
-  ['Sprints, tempos, returns, hard easies', [run('1', [6], 1, '~3 min'), run('4A', [12], 1, '~8–9 min'), run('4D', [10], 2, '~15–17 min'), run('5B', [4], 4, '~22 min')]],
-  ['Sprints, tempos, returns, hard easies', [run('1', [6], 1, '~3–4 min', { all65: 1 }), run('4A', [12], 2, '~18–20 min', { suggested: 1 }), run('4D', [10], 2, '~15–17 min'), run('5B', [4], 4, '~22 min')]]
-];
-const SUN = [
-  ['1km repeats', [run('5C', [5], 1, '~28–30 min')]],
-  ['Broken bronco and 1km repeats', [run('4C', [4], 1, '~8 min'), run('5C', [5], 1, '~28–30 min')]],
-  ['Blackhole, hard easies, 1km repeats', [run('2A', [4], 1, '~2 min'), run('5A', [4, 5, 6], 1, '~3–4 min', { note: 'Sets are not stated for this session, so run one set.' }), run('5C', [6], 1, '~34–36 min')]],
-  ['Blackhole, mixed, bronco, 1km', [run('2A', [4], 1, '~2 min'), run('4E', [3, 4], 1, '~6–8 min'), run('4C', [4], 1, '~8 min'), run('5C', [5], 1, '~28–30 min')]],
-  ['Double trouble, mixed, 1km', [run('3B', [4], 1, '~6–8 min'), run('4E', [3, 4], 2, '~14–18 min'), run('5C', [5], 1, '~28–30 min')]],
-  ['Double trouble, mixed, 1km', [run('3B', [4], 1, '~6–8 min'), run('4E', [3, 4], 3, '~22–28 min'), run('5C', [5], 1, '~28–30 min')]]
-];
+// one run per session
+const solo = (r, reps = 1, sets = 1) => [RUNS[r].name, [run(r, [reps], sets)]];
+const WED = [solo('mile'), solo('mile2'), solo('2mile'), solo('2mile'), solo('2mile'), solo('2mile')];
+const SUN = [solo('pyramid'), solo('4C'), solo('pitch', 8, 3), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5)];
 const FRI = [null, null, null,
   ['Hard easies', [run('5A', [4, 5, 6], 1, '~3–4 min', { note: 'Sets are not stated for this session, so run one set after the gym.' })]],
-  ['1km at comfortable hard', [run('5C', [1, 2], 1, '~4–11 min', { effort: 'Comfortable hard' })]],
-  ['1km at comfortable hard', [run('5C', [1, 2], 1, '~4–11 min', { effort: 'Comfortable hard' })]]
+  solo('5C'),
+  solo('5C')
 ];
 const hasCod = f => f[1].some(x => x.r === '2A' || x.r === '3B');
 // d: 0 = Monday ... 6 = Sunday. Order = running order for the day.
 // Technical work runs every day except the full recovery day (0 = Monday ... 6 = Sunday; the app lets it be Thursday or Saturday).
 var restDay = 5;
 function planDay(w, d) {
-  const out = [], put = (id, s) => out.push({ ref: `w${w + 1}d${d}-${id}`, ...s }), putRun = f => put('fit', { ...fitness(...f, 1), est: `~${RUN_EST[d][w]} min` });
+  const out = [], put = (id, s) => out.push({ ref: `w${w + 1}d${d}-${id}`, ...s }), putRun = f => put('fit', { ...fitness(...f, 1), est: RUN_EST[d]?.[w] ? `~${RUN_EST[d][w]} min` : '' });
   if (d === restDay) { put('rec', recovery()); return out; }
   if (d === 0) put('gym', gymA(w));
-  if (d === 1 && w > 0) put('up', upper());
   if (d === 2) putRun(WED[w]);
   if (d === 4) { put('gym', gymB(w)); if (FRI[w]) putRun(FRI[w]); }
   if (d === 6) putRun(SUN[w]);
@@ -167,7 +156,7 @@ function planDay(w, d) {
   return out;
 }
 const LIB = { gymA: gymA(0), gymB: gymB(0), circuit: circuit(), upper: upper(), warmup: warmup(true), mobility: mobility(), recovery: recovery(), skills: tech() };
-for (const [r, reps, sets, clock] of [['1', [4], 1, '~2 min'], ['2A', [4], 1, '~2 min'], ['3B', [4], 1, '~6–8 min'], ['4A', [8], 1, '~5–6 min'], ['4B', [8], 2, '~13 min'], ['4C', [4], 1, '~8 min'], ['4D', [10], 2, '~15–17 min'], ['4E', [3, 4], 1, '~6–8 min'], ['5A', [6], 4, '~22 min'], ['5B', [6], 3, '~22 min'], ['5C', [5], 1, '~28–30 min']])
-  LIB['run' + r] = { ...fitness(RUNS[r].name, [run(r, reps, sets, clock)]), note: `Run ${r}. ${RUNS[r].cat}.` };
+for (const [r, reps, sets, clock] of [['1', [4], 1, '~2 min'], ['2A', [4], 1, '~2 min'], ['3B', [4], 1, '~6–8 min'], ['4A', [8], 1, '~5–6 min'], ['4B', [8], 2, '~13 min'], ['4C', [1], 1], ['4D', [10], 2, '~15–17 min'], ['4E', [3, 4], 1, '~6–8 min'], ['5A', [6], 4, '~22 min'], ['5B', [6], 3, '~22 min'], ['5C', [1], 1]])
+  LIB['run' + r] = { ...fitness(RUNS[r].name, [run(r, reps, sets, clock)]), note: RUNS[r].desc ? '' : `Run ${r}. ${RUNS[r].cat}.` };
 
 const GEAR = { squat: 'Barbell', split: 'Dumbbells', trap: 'Trap bar', latsq: 'Kettlebell', morning: 'Barbell', bulg: 'Dumbbells', boxj: 'Box', row: 'Barbell', kbsq: 'Kettlebell', lunge3: 'Body weight', medpush: 'Medicine ball' };

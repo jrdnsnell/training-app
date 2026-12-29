@@ -197,7 +197,7 @@ function vPlan() {
 }
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
-  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '17 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
+  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '12 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
 }
 const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
 function vProgram() {
@@ -252,7 +252,7 @@ const dose = x => x.k === 'lift' ? `${x.sets} × ${x.reps === 'AMRAP' ? 'AMRAP' 
 const repT = x => x.reps.length > 1 ? `${x.reps[0]}–${x.reps.at(-1)}` : x.reps[0];
 const runDose = x => `${repT(x)} ${RUNS[x.r].seq ? 'sequences' : x.reps.at(-1) === 1 ? 'rep' : 'reps'} × ${x.sets} set${x.sets > 1 ? 's' : ''}`;
 const chip = t => t ? `<span class="chip">${esc(t)}</span>` : '';
-const exRow = x => `<div class="er"><b>${esc(x.name)}</b><div class="row" style="gap:8px">${x.k === 'lift' ? `<small>${x.sets}x ${x.reps === 'AMRAP' ? 'AMRAP' : x.reps + ' ' + x.unit} • ${x.rest / 60} min rest</small>` : x.k === 'run' ? `${chip('Run ' + x.r)}<small>${runDose(x)} • ${x.clock}</small>` : x.tip ? `<small>${esc(x.tip)}</small>` : ''}</div></div>`;
+const exRow = x => `<div class="er"><b>${esc(x.name)}</b><div class="row" style="gap:8px">${x.k === 'lift' ? `<small>${x.sets}x ${x.reps === 'AMRAP' ? 'AMRAP' : x.reps + ' ' + x.unit} • ${x.rest / 60} min rest</small>` : x.k === 'run' && RUNS[x.r].desc ? `<small>${esc(RUNS[x.r].desc)}</small>` : x.k === 'run' ? `${chip('Run ' + x.r)}<small>${runDose(x)} • ${x.clock}</small>` : x.tip ? `<small>${esc(x.tip)}</small>` : ''}</div></div>`;
 function oPreview({ key }) {
   const s = find(key), l = log(key); if (!s && !l) return sheet('<h2>Session not found</h2>');
   if (!s) return sheet(`<h2 style="padding-right:50px">${esc(nm2(l.ti))}</h2><p>${nice(l.d)}</p>${summary(l)}`);
@@ -385,6 +385,7 @@ function journal(s, l, p) {
 }
 const setRestT = x => x.sets > 1 ? '2 min' + (RUNS[x.r].suggested || x.suggested ? ' (suggested)' : '') : '';
 function pRun(s, l, p) {
+  if (RUNS[p.r].desc) return `<div><h1>${esc(p.name)}</h1></div><div class="stackc"><p>${esc(RUNS[p.r].desc)}</p>${RUNS[p.r].every ? '<div class="clock" id="clk"></div>' : ''}<button class="btn ${l.x[p.id] ? 'alt' : ''}" ${act('rundone')}>${l.x[p.id] ? 'Run done. Tap to undo' : 'Mark run done'}</button></div>`;
   const R = RUNS[p.r], o = S.ov, reps = o.reps ?? p.reps.at(-1), every = o.every ?? R.every[0], how = p.all65 ? ['Stand on the 18-yard box line in a split stance, front foot on the line. Start the clock.', 'Sprint flat out all the way to the 65m cone (7–8s).', 'Slow down gradually, walk back to the line, and go again on the 20s or 30s clock. Take full recovery if you need it.', 'Stop the set if your times drop off badly.'] : R.how();
   const grid = [['Reps and sets', runDose(p)], ['Target time', p.all65 ? '7–8s (0–65m)' : R.target], ['Going every', R.everyT], ['Effort', p.effort || R.effort], ['Between sets', setRestT(p)], ['Clock time', p.clock]].filter(x => x[1]);
   return `<div><h1>${esc(R.name)}</h1><div class="row" style="gap:8px;margin-top:8px">${chip('Run ' + p.r)}${chip(R.cat)}</div></div><div class="two flip"><div class="stackc">${pitch(p)}<p>${esc(p.all65 ? 'One cone at 65m from the 18-yard box line.' : R.marks)}</p><div class="dl">${grid.map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div></div>
@@ -414,7 +415,7 @@ function buildClock(p, reps, every) {
   const R = RUNS[p.r], segs = [{ k: 'ready', dur: 10 }], n = R.seq ? reps * 2 : reps;
   for (let s = 1; s <= p.sets; s++) {
     for (let r = 1; r <= n; r++) { let w = p.all65 ? [7, 8] : R.seq && r % 2 === 0 ? R.work2 : p.r === '1' && r === n ? [7, 8] : R.work; segs.push({ k: 'rep', s, r, n, w, dur: s === p.sets && r === n ? w[1] : every, tag: p.r === '1' && !p.all65 && r === n ? 'Final rep: to 65m' : R.seq ? (r % 2 ? 'Short: 72m' : 'Long: 144m') : '' }); }
-    if (s < p.sets) segs.push({ k: 'set', s, dur: 120 });
+    if (s < p.sets) segs.push({ k: 'set', s, dur: R.setRest || 120 });
   }
   return { id: p.id, segs, sets: p.sets, easy: R.easy, acc: 0, t0: 0, on: false, last: '' };
 }
