@@ -133,7 +133,9 @@ ol{margin:0;padding-left:22px;display:grid;gap:8px}li::marker{color:var(--mint);
 #toast{position:fixed;z-index:9;left:50%;translate:-50%;top:calc(14px + var(--st));background:#fff;color:#0c1010;font-weight:700;border-radius:99px;padding:11px 20px;width:max-content;max-width:90vw}
 </style></head>
 <body>
+<!-- covers the app until join.js puts the logo load-in on screen -->
+<div id="boot" style="position:fixed;inset:0;z-index:20;background:#000"></div>
 <div id="app"><main id="main"><div class="wrap"><div class="top"></div><h1>Loading your schedule</h1></div></main><nav id="nav" aria-label="Main"></nav><div id="fs"></div><div id="fm" hidden aria-label="Choose a session type"></div><button id="fab" class="fab" type="button" data-a="fab" data-v="" aria-label="Add a session" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <div id="ov"></div><div id="pk" hidden></div><div id="toast" role="status"></div>
-<script src="data.js"></script><script src="app.js"></script><script src="join.js"></script>
+<script src="data.js"></script><script src="app.js"></script><script src="join.js" onerror="document.getElementById('boot')?.remove()"></script>
 </body></html>

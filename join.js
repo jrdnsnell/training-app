@@ -118,6 +118,7 @@
     const j = $('#jn');
     j.hidden = false;
     $('#jsl').hidden = false; $('#jsh').hidden = true; $('#jsf').hidden = true;
+    $('#boot')?.remove(); // the splash now covers the app
     setTimeout(() => { splashDone = true; route(); }, 1800);
   }
 
