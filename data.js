@@ -71,12 +71,12 @@ const RUNS = {
   '2A': { name: 'Blackhole', cat: 'Short high intensity intervals', marks: 'Cones at 20m and 40m from the 18-yard box line.', cones: [20, 40],
     target: '6–7s', work: [6, 7], every: [20, 30], everyT: '20s or 30s', effort: '100%',
     legs: [[0, 20, 'Sprint'], [20, 0, 'Cut back'], [0, 40, 'Drive hard'], [40, 0, 'Walk back', 'e']],
-    how: () => ['Warm up your cutting first: a few 180° turns at building speed.', 'Start on the 18-yard box line. Sprint to the 20m cone, plant and cut.', 'Sprint back to the box line and turn again.', 'Drive hard all the way to the 40m cone. That is one rep (6–7s).', 'Walk back and go again on the 20s or 30s clock.'],
+    how: () => ['Start on the 18-yard box line. Sprint to the 20m cone, plant and cut.', 'Sprint back to the box line and turn again.', 'Drive hard all the way to the 40m cone. That is one rep (6–7s).', 'Walk back and go again on the 20s or 30s clock.'],
     cue: 'Lower your hips into the cut and push out of it hard. Finish the 40m leg at full speed.' },
   '3B': { name: 'Double trouble', cat: 'Long high intensity intervals', marks: 'Cones at 20m, 40m and 65m from the 18-yard box line.', cones: [20, 40, 65],
     target: '28–32s', work: [28, 32], every: [90, 120], everyT: '90s or 120s', effort: '100%',
     legs: [[0, 20, 'Out to 20m'], [20, 0, 'Back'], [0, 65, 'To 65m'], [65, 40, 'Back to 40m'], [40, 65, 'Finish at 65m']],
-    how: () => ['Warm up change of direction first.', 'From the box line, sprint to the 20m cone and back to the start.', 'Turn and sprint to the 65m cone, back to the 40m cone, and finish at the 65m cone (28–32s).', 'Rest until the 90s or 120s mark. Run the next rep in reverse so you turn the other way.'],
+    how: () => ['From the box line, sprint to the 20m cone and back to the start.', 'Turn and sprint to the 65m cone, back to the 40m cone, and finish at the 65m cone (28–32s).', 'Rest until the 90s or 120s mark. Run the next rep in reverse so you turn the other way.'],
     cue: 'Count the legs out loud: 20, back, 65, 40, 65. Losing the sequence costs more than slowing down.' },
   '4A': { name: '100m tempos', cat: 'Short aerobic intervals', marks: 'No cones. Use the two 18-yard box lines, about 72m apart.', cones: [],
     target: '16–18s', work: [16, 18], every: [40, 45], everyT: '40–45s', effort: '75% (tempo)',
@@ -138,8 +138,8 @@ const GYM_WARM = { name: 'Warm-up', items: [task('act', 'Activation')] };
 const warmup = cod => ({ type: 'activation', title: 'Run warm-up', time: '10–15 min', note: 'Do this before every running session.', blocks: [{ name: 'Warm-up', items: WARM(cod) }] });
 // 20 sets, each with the program's 2 min rest plus about 45 s of work
 const GYM_EST = '~55 min';
-// day totals from the run program: warm-up, runs and the gaps between them. No entry = no time shown.
-const RUN_EST = { 4: [0, 0, 0, '13–19'] };
+// run time by day and week, without a warm-up. No entry = no time shown.
+const RUN_EST = { 4: [0, 0, 0, '3–4'] };
 const gymA = w => ({ type: 'gym', title: 'Lower Strength', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_A }] });
 const gymB = w => ({ type: 'gym', title: 'Lower Power', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_B }] });
 const circuit = () => ({ type: 'gym', title: 'Full circuit', blocks: [GYM_WARM, { name: 'Circuit', items: CIRCUIT }] });
@@ -148,7 +148,7 @@ const upperControl = () => ({ type: 'gym', title: 'Upper Body Control', bg: 'upp
 const mobility = () => ({ type: 'mobility', title: 'Mobility session', blocks: [] });
 const recovery = () => ({ type: 'recovery', title: 'Recovery', est: '45 min', blocks: [{ name: 'Recovery day', items: [task('mob', 'Mobility session'), task('bike', 'Bike or jog'), task('foam', 'Stretch and foam roll')] }] });
 const tech = () => ({ type: 'skill', title: 'Technical work', est: '60 min', blocks: [] });
-const fitness = (title, runs, warm) => ({ type: 'fitness', title, note: runs.some(x => RUNS[x.r].desc) ? '' : 'Take 2–3 minutes between runs to reset. Walk and breathe down at the end.', blocks: [...(warm ? [{ name: 'Warm-up', time: '10–15 min', items: WARM(hasCod([0, runs])) }] : []), { name: 'Runs', items: runs }] });
+const fitness = (title, runs) => ({ type: 'fitness', title, note: runs.some(x => RUNS[x.r].desc) ? '' : 'Take 2–3 minutes between runs to reset. Walk and breathe down at the end.', blocks: [{ name: 'Runs', items: runs }] });
 
 const WEEKS = 6;
 // one run per session
@@ -160,12 +160,11 @@ const FRI = [null, null, null,
   solo('5C'),
   solo('5C')
 ];
-const hasCod = f => f[1].some(x => x.r === '2A' || x.r === '3B');
 // d: 0 = Monday ... 6 = Sunday. Order = running order for the day.
 // Technical work runs every day except the full recovery day (0 = Monday ... 6 = Sunday; the app lets it be Thursday or Saturday).
 var restDay = 5;
 function planDay(w, d) {
-  const out = [], put = (id, s) => out.push({ ref: `w${w + 1}d${d}-${id}`, ...s }), putRun = f => put('fit', { ...fitness(...f, 1), est: RUN_EST[d]?.[w] ? `~${RUN_EST[d][w]} min` : '' });
+  const out = [], put = (id, s) => out.push({ ref: `w${w + 1}d${d}-${id}`, ...s }), putRun = f => put('fit', { ...fitness(...f), est: RUN_EST[d]?.[w] ? `~${RUN_EST[d][w]} min` : '' });
   if (d === restDay) { put('rec', recovery()); return out; }
   if (d === 0) put('gym', gymA(w));
   // 'ubc', not the old 'up' id: results logged for the removed Upper body gym must not mark this one done
