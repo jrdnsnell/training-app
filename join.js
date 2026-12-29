@@ -49,12 +49,12 @@
   // one form for both paths: new players see every field; returning players start with email only
   const form = `<div class="jw" id="jsf" hidden>
 <button class="jbk" id="jbk" type="button">‹ Back</button>
-<h1 id="jT">Join the team</h1>
-<p id="jP">Enter your details to start tracking your progress. No password needed.</p>
+<h1 id="jT">Get started</h1>
+<p id="jP">Enter your details and your team code to get started. No password needed.</p>
 <label>Email<input id="jE" type="email" autocomplete="email"></label>
-<div class="jgrow" id="jN"><label>First name<input id="jF" autocomplete="given-name"></label>
-<label>Last name<input id="jL" autocomplete="family-name"></label>
-<label>Team code<input id="jG" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+<div class="jgrow" id="jN"><label>First name<input id="jF" enterkeyhint="next" autocomplete="given-name"></label>
+<label>Last name<input id="jL" enterkeyhint="next" autocomplete="family-name"></label>
+<label>Team code<input id="jG" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
 <p class="err" id="jX"></p>
 <button id="jB" type="button">Continue</button>
 </div>
@@ -142,13 +142,14 @@
   // ---- sign-up and log-in flow ----
   let pending = null, photo = '';
   const err = m => { $('#jX').textContent = m || ''; };
-  const NEW_P = 'Enter your details and the team code from your coach. No password needed.';
+  const NEW_P = 'Enter your details and your team code to get started. No password needed.';
   function openForm(m) {
     err('');
     $('#jsh').hidden = true; $('#jsp').hidden = true; $('#jsf').hidden = false;
-    $('#jT').textContent = m === 'new' ? 'Join the team' : 'Welcome back';
+    $('#jT').textContent = m === 'new' ? 'Get started' : 'Welcome back';
     $('#jP').textContent = m === 'new' ? NEW_P : 'Enter the email you signed up with and we will bring back your progress.';
     $('#jN').hidden = m !== 'new';
+    $('#jE').enterKeyHint = m === 'new' ? 'next' : 'go';
     $('#jB').disabled = false;
     $('#jE').focus({ preventScroll: true });
   }
@@ -175,9 +176,10 @@
       try { return signIn(await api('login', { email })); }
       catch (x) { if (x.status !== 404) throw x; }
       if ($('#jN').hidden) { // returning path, email not found: open the sign-up fields, keep the email
-        $('#jT').textContent = 'Join the team';
+        $('#jT').textContent = 'Get started';
         $('#jP').textContent = 'We could not find an account with that email. Add your details and the team code from your coach to create one.';
         $('#jN').hidden = false;
+        $('#jE').enterKeyHint = 'next';
         $('#jF').focus();
         return;
       }
@@ -251,7 +253,15 @@
     $('#jB').onclick = submit;
     $('#jC').onclick = finish;
     $('#jI').addEventListener('change', e => { if (e.target.files[0]) pickPhoto(e.target.files[0]); e.target.value = ''; });
-    $('#jsf').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') submit(); });
+    // return key: jump to the next visible field, or submit from the last one
+    $('#jsf').addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+      e.preventDefault();
+      const f = [...$('#jsf').querySelectorAll('input')].filter(i => !i.closest('[hidden]:not(#jsf)'));
+      const next = f[f.indexOf(e.target) + 1];
+      if (next) next.focus();
+      else if (!$('#jB').disabled) { e.target.blur(); submit(); }
+    });
     startSplash();
     start();
   }
