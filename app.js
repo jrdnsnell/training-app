@@ -520,7 +520,7 @@ const A = {
   open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
   settings: () => show({ t: 'settings', back: S.ov }),
   logout: () => window.tmLogout?.(),
-  wipeask: () => show({ t: 'ask', q: 'Clear all app data?', b: 'This permanently deletes your profile, your program and schedule, your favorites and every workout and weight you have logged, on this device and from your account. It cannot be undone, and logging back in will not bring it back. You will need your group code to sign up again.', btns: [['Clear everything', 'wipeok', ''], ['Cancel', 'close', '']], back: S.ov }),
+  wipeask: () => show({ t: 'ask', q: 'Clear all app data?', b: 'This permanently deletes your profile, your program and schedule, your favorites and every workout and weight you have logged, on this device and from your account. It cannot be undone, and logging back in will not bring it back. You will need your team code to sign up again.', btns: [['Clear everything', 'wipeok', ''], ['Cancel', 'close', '']], back: S.ov }),
   wipeok: async () => {
     const b = $('#ov [data-a=wipeok]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Clearing...';
     const token = lsGet('tm-session')?.token;

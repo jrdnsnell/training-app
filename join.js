@@ -54,7 +54,7 @@
 <label>Email<input id="jE" type="email" autocomplete="email"></label>
 <div class="jgrow" id="jN"><label>First name<input id="jF" autocomplete="given-name"></label>
 <label>Last name<input id="jL" autocomplete="family-name"></label>
-<label>Group code<input id="jG" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+<label>Team code<input id="jG" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
 <p class="err" id="jX"></p>
 <button id="jB" type="button">Continue</button>
 </div>
@@ -142,7 +142,7 @@
   // ---- sign-up and log-in flow ----
   let pending = null, photo = '';
   const err = m => { $('#jX').textContent = m || ''; };
-  const NEW_P = 'Enter your details and the group code from your coach. No password needed.';
+  const NEW_P = 'Enter your details and the team code from your coach. No password needed.';
   function openForm(m) {
     err('');
     $('#jsh').hidden = true; $('#jsp').hidden = true; $('#jsf').hidden = false;
@@ -176,15 +176,15 @@
       catch (x) { if (x.status !== 404) throw x; }
       if ($('#jN').hidden) { // returning path, email not found: open the sign-up fields, keep the email
         $('#jT').textContent = 'Join the team';
-        $('#jP').textContent = 'We could not find an account with that email. Add your details and the group code from your coach to create one.';
+        $('#jP').textContent = 'We could not find an account with that email. Add your details and the team code from your coach to create one.';
         $('#jN').hidden = false;
         $('#jF').focus();
         return;
       }
       const first = $('#jF').value.trim(), last = $('#jL').value.trim(), code = $('#jG').value.trim();
       if (!first || !last) return err('Enter your first and last name.');
-      if (!code) return err('Enter your group code.');
-      if (!(await api('code', { code })).ok) return err('That group code is not right. Check with your coach.');
+      if (!code) return err('Enter your team code.');
+      if (!(await api('code', { code })).ok) return err('That team code is not right. Check with your coach.');
       pending = { email, firstName: first, lastName: last, code };
       showPhoto();
     } catch (x) {
@@ -211,7 +211,7 @@
       if (photo) ls('tm-face', photo);
       signIn(r);
     } catch (x) {
-      $('#jY').textContent = x.status === 403 ? 'That group code is not right. Go back and check it.' : 'Could not save. Check your connection and try again.';
+      $('#jY').textContent = x.status === 403 ? 'That team code is not right. Go back and check it.' : 'Could not save. Check your connection and try again.';
       btn.disabled = false;
     }
   }
