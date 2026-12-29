@@ -3,18 +3,18 @@
 (() => {
 
   const css = `
-#jn{position:fixed;inset:0;z-index:20;background:#070909;color:#fff;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-y:auto}
+#jn{position:fixed;inset:0;z-index:20;background:#070909;color:#fff;font:var(--t-md)/1.45 Archivo,system-ui,sans-serif;overflow-y:auto}
 #jn[hidden]{display:none}
 #jn.jout{animation:jfade .4s ease reverse both;pointer-events:none}
 .jw{width:min(480px,calc(100% - 32px));margin:0 auto;padding:48px 0 40px;display:grid;gap:16px;align-content:start}
-.jw h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:34px;line-height:1.05;margin:0}
-.jw h2{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:24px;line-height:1.1;margin:0}
-.jw p{margin:0;color:#a3adab;font-size:15px}
-.jw label{display:grid;gap:6px;font-size:14px;color:#a3adab}
-.jw input{width:100%;min-height:52px;background:#212727;border:1px solid #2a3131;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;font-size:16px}
-.jw button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:52px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:15px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
+.jw h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:var(--t-display);line-height:1.05;margin:0}
+.jw h2{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:var(--t-lg);line-height:1.1;margin:0}
+.jw p{margin:0;color:#a3adab;font-size:var(--t-sm)}
+.jw label{display:grid;gap:6px;font-size:var(--t-xs);color:#a3adab}
+.jw input{width:100%;min-height:52px;background:#212727;border:1px solid #2a3131;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;font-size:var(--t-md)}
+.jw button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:52px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
 .jw button:disabled{opacity:.55;cursor:default}
-.jw .err{color:#ff8a8a;font-size:14px;min-height:1em}
+.jw .err{color:#ff8a8a;font-size:var(--t-xs);min-height:1em}
 #jn [hidden]{display:none!important}
 .jst{position:fixed;inset:0}
 .jld{display:grid;place-items:center;background:#000}
@@ -27,18 +27,18 @@
 .jtop{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));left:22px;width:30px;color:#fff;animation:jfade .7s .2s ease both}
 .jtop svg{width:100%;display:block}
 .jhero{position:absolute;inset:0;display:grid;align-content:end;gap:14px;padding:24px 22px calc(36px + env(safe-area-inset-bottom,0px));animation:jfade .7s .15s ease both}
-.jhero h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:clamp(34px,9vw,52px);line-height:1.02;margin:0;color:#fff}
-.jhero p{margin:0;color:#d5dddb;font-size:16px}
+.jhero h1{font-stretch:125%;font-weight:900;text-transform:uppercase;font-size:var(--t-display);line-height:1.02;margin:0;color:#fff}
+.jhero p{margin:0;color:#d5dddb;font-size:var(--t-sm)}
 .jhero .jalt,.jw .jalt{background:transparent;color:#fff;border:1px solid #ffffff59}
 .jhero .jalt{margin-top:0}
-.jw .jbk{justify-self:start;width:auto;min-height:44px;padding:0 4px;margin:-12px 0 0 -4px;background:none;color:#a3adab;font-size:14px;text-transform:none;font-weight:600}
-.jw label.jalt{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:99px;font-weight:800;font-size:15px;text-transform:uppercase;color:#fff;cursor:pointer}
+.jw .jbk{justify-self:start;width:auto;min-height:44px;padding:0 4px;margin:-12px 0 0 -4px;background:none;color:#a3adab;font-size:var(--t-sm);text-transform:none;font-weight:600}
+.jw label.jalt{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:99px;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;color:#fff;cursor:pointer}
 .jw label.jalt input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer;padding:0;border:0}
 .jw label.jalt:focus-within{outline:3px solid #fff;outline-offset:2px}
 .jav{justify-self:center;width:128px;height:128px;margin:8px 0}
 .jav .av{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .jgrow{display:grid;gap:16px;animation:jfade .35s ease both}
-.jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:16px;text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
+.jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
 
   const LOGO = '<svg viewBox="0 0 578 605" aria-hidden="true"><path fill="currentColor" d="M565.736 114.395C573.166 117.511 578 124.781 578 132.838V262.312C578 273.357 569.046 282.312 558 282.312H459.964C438.128 282.312 432.093 312.312 452.23 320.756L565.734 368.349C573.165 371.465 578 378.735 578 386.793V584.312C578 595.357 569.046 604.312 558 604.312H20C8.95429 604.312 0 595.357 0 584.312V386.793C0 378.735 4.83534 371.465 12.2662 368.349L125.77 320.756C145.907 312.312 139.872 282.312 118.036 282.312H20C8.9543 282.312 0 273.357 0 262.312V132.838C0 124.781 4.83415 117.511 12.2636 114.395L281.264 1.55671C286.212 -0.519136 291.788 -0.519127 296.736 1.55672L565.736 114.395Z"/></svg>';
   // intro: centred logo loads in, then a full image screen with logo and text, then the sign-up form
