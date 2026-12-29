@@ -45,7 +45,7 @@
   const intro = `<div class="jst jld" id="jsl"><div class="jlogo">${LOGO}</div></div>
 <div class="jst" id="jsh" hidden><picture><source media="(min-width:900px)" srcset="bg/off-w.webp"><img class="jbg" src="bg/off.webp" alt=""></picture><div class="jov"></div>
 <div class="jtop">${LOGO}</div>
-<div class="jhero"><h1>Your off season starts here</h1><p>Sign up to get your six-week plan and track every session.</p><button id="jgo" type="button">Get started</button><button id="jlog" class="jalt" type="button">Log back in</button></div></div>`;
+<div class="jhero"><h1>Get ready for season</h1><p>Log in to get a curated 6 week plan and track your progress.</p><button id="jgo" type="button">Get started</button><button id="jlog" class="jalt" type="button">Log back in</button></div></div>`;
   // one form for both paths: new players see every field; returning players start with email only
   const form = `<div class="jw" id="jsf" hidden>
 <button class="jbk" id="jbk" type="button">‹ Back</button>
