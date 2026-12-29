@@ -5,7 +5,7 @@ export default route(['GET', 'PUT'], async (req, res, b) => {
   const p = await auth(req);
   if (!p) return res.status(401).json({ error: 'Signed out' });
   if (req.method === 'GET') {
-    const rows = await sql`SELECT doc_id, data FROM progress WHERE player_id = ${p.id}`;
+    const rows = await sql`SELECT doc_id, data FROM training_progress WHERE player_id = ${p.id}`;
     return res.json({ docs: rows.map(r => ({ id: r.doc_id, data: r.data })) });
   }
   const docs = Array.isArray(b.docs) ? b.docs.slice(0, 50) : [];
@@ -15,9 +15,9 @@ export default route(['GET', 'PUT'], async (req, res, b) => {
     if (JSON.stringify(d.data).length > 1_000_000) return res.status(413).json({ error: 'Document too large' });
   }
   for (const d of docs) {
-    await sql`INSERT INTO progress (player_id, doc_id, data, updated_ms) VALUES (${p.id}, ${d.id}, ${JSON.stringify(d.data)}::jsonb, ${Math.round(d.data.u)})
+    await sql`INSERT INTO training_progress (player_id, doc_id, data, updated_ms) VALUES (${p.id}, ${d.id}, ${JSON.stringify(d.data)}::jsonb, ${Math.round(d.data.u)})
       ON CONFLICT (player_id, doc_id) DO UPDATE SET data = EXCLUDED.data, updated_ms = EXCLUDED.updated_ms
-      WHERE progress.updated_ms <= EXCLUDED.updated_ms`;
+      WHERE training_progress.updated_ms <= EXCLUDED.updated_ms`;
   }
   res.json({ ok: true, saved: docs.length });
 });

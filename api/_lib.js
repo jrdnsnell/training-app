@@ -5,12 +5,13 @@ import { randomBytes } from 'node:crypto';
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 export const sql = url ? neon(url) : null;
 
-// Tables are created on first use, so no manual setup is needed in Neon.
+// Tables are created on first use, so no manual setup is needed in Neon. The training_ prefix keeps
+// them apart from any other tables already in the database.
 let ready = null;
 export function setup() {
   if (!sql) throw Object.assign(new Error('DATABASE_URL is not set'), { status: 500 });
   ready ||= (async () => {
-    await sql`CREATE TABLE IF NOT EXISTS players (
+    await sql`CREATE TABLE IF NOT EXISTS training_players (
       id text PRIMARY KEY,
       email text UNIQUE NOT NULL,
       first_name text NOT NULL,
@@ -21,8 +22,8 @@ export function setup() {
       last_session text,
       updated timestamptz NOT NULL DEFAULT now()
     )`;
-    await sql`CREATE TABLE IF NOT EXISTS progress (
-      player_id text NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    await sql`CREATE TABLE IF NOT EXISTS training_progress (
+      player_id text NOT NULL REFERENCES training_players(id) ON DELETE CASCADE,
       doc_id text NOT NULL,
       data jsonb NOT NULL,
       updated_ms bigint NOT NULL,
@@ -50,7 +51,7 @@ export const session = p => ({ id: p.id, token: p.token, profile: profileOf(p) }
 export async function auth(req) {
   const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!t) return null;
-  const [p] = await sql`SELECT * FROM players WHERE token = ${t}`;
+  const [p] = await sql`SELECT * FROM training_players WHERE token = ${t}`;
   return p || null;
 }
 
@@ -65,6 +66,7 @@ export const route = (methods, fn) => async (req, res) => {
     await fn(req, res, body || {});
   } catch (e) {
     console.error(e);
-    res.status(e.status || 500).json({ error: e.status ? e.message : 'Server error' });
+    // preview deploys include the real error to make setup problems easy to spot
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Server error', ...(process.env.VERCEL_ENV !== 'production' && !e.status ? { detail: String(e.message || e) } : {}) });
   }
 };

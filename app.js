@@ -13,7 +13,7 @@ const monday = s => plus(s, -dow(s));
 const nice = (s, o = { weekday: 'short', month: 'short', day: 'numeric' }) => pd(s).toLocaleDateString('en-US', o);
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
-const P = { program: 'M5 4h14v16H5zM9 9h6M9 13h6', x: 'M6 6l12 12M18 6L6 18', ok: 'M5 13l5 5L20 7', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', dots: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', bench: 'M12 4v11M7 10l5 5 5-5M5 20h14', skip: 'M5 5l9 7-9 7zM18 5v14' };
+const P = { program: 'M5 4h14v16H5zM9 9h6M9 13h6', x: 'M6 6l12 12M18 6L6 18', ok: 'M5 13l5 5L20 7', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', dots: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', bench: 'M12 4v11M7 10l5 5 5-5M5 20h14', skip: 'M5 5l9 7-9 7zM18 5v14' };
 // solid icons supplied by the owner; a saved heart fills in its outline
 const SOLID = {
   today: 'M12.66 2.25c-.38-.33-.94-.33-1.32 0l-8 7A.98.98 0 0 0 3 10v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V10a.98.98 0 0 0-.34-.75zM19 20H5v-9.55l7-6.12 7 6.12z',
@@ -34,7 +34,8 @@ let mem = {}, dirty = {}, uid = 'local', col = null, sync = 'wait';
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const load = id => { uid = id; const s = lsGet('hcfc-' + id) || {}; mem = s.mem || {}; dirty = s.dirty || {}; };
-const keep = () => lsSet('hcfc-' + uid, { mem, dirty });
+let wiped = false; // set once the account is deleted, so nothing is written back before the reload
+const keep = () => { if (!wiped) lsSet('hcfc-' + uid, { mem, dirty }); };
 // tm-session ({id, token}) is set by join.js when this device signs up or logs in
 load(lsGet('tm-session')?.id || lsGet('hcfc-last') || 'local');
 const G = id => { const d = mem[id]; return d && !d.del ? d.v : null; };
@@ -103,6 +104,8 @@ window.appConnect = () => { if (!col) connect(); };
 /* ---------- settings, program, sessions ---------- */
 const cfg = () => ({ unit: 'lb', sound: true, rest: 5, ...G('set') });
 const prog = () => { const p = G('prog'); return p?.on ? p : null; };
+// weighted lifts always log a weight; the Settings switch adds it to every other gym exercise
+const hasW = p => p.kind === 'w' || !!cfg().allw;
 const conv = (w, from) => { const to = cfg().unit; from ||= to; return w == null || from === to ? w : from === 'lb' ? w / 2.20462 : w * 2.20462; };
 const r25 = w => Math.round(w / 2.5) * 2.5;
 const tpl = ref => { if (ref === 'offfeet') ref = 'skills'; const m = /^w(\d)d(\d)-/.exec(ref || ''); return m ? planDay(m[1] - 1, +m[2]).find(s => s.ref === ref) : LIB[ref] ? { ref, ...LIB[ref] } : null; };
@@ -370,12 +373,12 @@ const pageDone = (l, p) => p.k === 'lift' ? (l.x[p.id]?.sets || []).filter(s => 
 const setsOf = (l, p) => { const a = (l.x[p.id]?.sets || []).map(s => ({ ...s })); while (a.length < p.sets) a.push({}); return a; };
 const demo = n => `https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' exercise technique')}`;
 function pLift(s, l, p, ps) {
-  const u = l.unit || cfg().unit, W = p.kind === 'w', base = W && s.load > 0 ? week1(p.id) : null, tgt = base ? r25(base * LOAD[s.load]) : null, last = lastSets(p.id, s.key);
-  const more = [p.note && esc(p.note), W && s.load != null && (tgt ? `Target <b class="acc">${fmtW(tgt)} ${u}</b>, ${Math.round(LOAD[s.load] * 100)}% of ${fmtW(base)} ${u} from week 1` : s.load ? `Target is ${Math.round(LOAD[s.load] * 100)}% of week 1. Log week 1 and it is worked out for you.` : 'Choose a moderate weight. Later weeks build on it.'), last && `Last time, ${nice(last.d)}: ${last.sets.map(x => (x.w ? fmtW(x.w) + ' × ' : '') + esc(x.r ?? '')).join(', ')}`].filter(Boolean);
+  const u = l.unit || cfg().unit, W = hasW(p), base = p.kind === 'w' && s.load > 0 ? week1(p.id) : null, tgt = base ? r25(base * LOAD[s.load]) : null, last = lastSets(p.id, s.key);
+  const more = [p.note && esc(p.note), p.kind === 'w' && s.load != null && (tgt ? `Target <b class="acc">${fmtW(tgt)} ${u}</b>, ${Math.round(LOAD[s.load] * 100)}% of ${fmtW(base)} ${u} from week 1` : s.load ? `Target is ${Math.round(LOAD[s.load] * 100)}% of week 1. Log week 1 and it is worked out for you.` : 'Choose a moderate weight. Later weeks build on it.'), last && `Last time, ${nice(last.d)}: ${last.sets.map(x => (x.w ? fmtW(x.w) + ' × ' : '') + esc(x.r ?? '')).join(', ')}`].filter(Boolean);
   return `<div><h1>${esc(s.title)}</h1></div><div class="exs">${ps.map((q, k) => { if (q.k !== 'lift') return ''; const c = q === p; return `<div class="ex ${c ? 'on' : ''}"><button ${act('page', k)} ${c ? 'aria-current="step"' : ''}><span class="grow"><b><em>${q.sets}x</em> ${esc(q.name)}</b><small>${q.reps === 'AMRAP' ? 'AMRAP' : q.reps + ' ' + q.unit} • ${q.rest / 60} min rest</small></span>${pageDone(l, q) ? `<span class="acc">${ic('done')}</span>` : ''}</button>${c ? `<div class="exm">${more.map(m => `<p>${m}</p>`).join('')}<a class="link" href="${demo(p.name)}" target="_blank" rel="noopener">Find a demo on YouTube</a></div>` : ''}</div>`; }).join('')}</div>`;
 }
 function journal(s, l, p) {
-  const u = l.unit || cfg().unit, sets = setsOf(l, p), W = p.kind === 'w', base = W && s.load > 0 ? week1(p.id) : null, hint = base ? r25(base * LOAD[s.load]) : lastSets(p.id, s.key)?.sets[0]?.w ?? null, n = sets.filter(x => x.ok).length;
+  const u = l.unit || cfg().unit, sets = setsOf(l, p), W = hasW(p), base = p.kind === 'w' && s.load > 0 ? week1(p.id) : null, hint = base ? r25(base * LOAD[s.load]) : lastSets(p.id, s.key)?.sets[0]?.w ?? null, n = sets.filter(x => x.ok).length;
   return `<div class="jr"><button class="jh" ${act('jr')} aria-expanded="${S.jr}"><b class="grow">Journal</b><span class="acc">${S.jr ? `${n} of ${sets.length} sets` : 'Track results'}</span><span class="acc">${ic(S.jr ? 'down' : 'up')}</span></button>${S.jr ? `<div class="jb"><div class="set ${W ? '' : 'nw'} sh"><span>Set</span>${W ? `<span>${u}</span>` : ''}<span>${esc(p.unit)}</span><span>Done</span></div>
   ${sets.map((x, i) => `<div class="set ${W ? '' : 'nw'} ${x.ok ? 'ok' : ''}"><b style="text-align:center">${i + 1}</b>${W ? `<input id="w${i}" inputmode="decimal" aria-label="Set ${i + 1} weight" data-s="w" data-i="${i}" value="${x.w ?? ''}" placeholder="${fmtW(hint ?? sets.slice(0, i).reverse().find(q => q.w != null)?.w)}">` : ''}<input id="r${i}" inputmode="numeric" aria-label="Set ${i + 1} ${esc(p.unit)}" data-s="r" data-i="${i}" value="${x.r ?? ''}" placeholder="${p.reps === 'AMRAP' ? 'max' : p.reps}"><button class="chk" ${act('set', i)} aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${ic('ok')}</button></div>`).join('')}
   <div class="row">${p.kind === 'h' ? `<button class="btn sm alt" ${act('hold', p.reps)}>Start ${p.reps}s hold</button>` : ''}<button class="link" ${act('addset')}>Add a set</button></div></div>` : ''}</div>`;
@@ -475,6 +478,7 @@ function cropSave() {
 }
 
 /* ---------- settings: name and email, photo, timer sound, workout log ---------- */
+const toggle = (a, on, label) => `<button ${act(a)} role="switch" aria-checked="${!!on}" aria-label="${label}" style="width:52px;height:30px;border-radius:99px;background:${on ? 'var(--mint)' : 'var(--up)'};border:1px solid var(--line);position:relative;flex:none"><span style="position:absolute;top:3px;left:${on ? 25 : 3}px;width:22px;height:22px;border-radius:50%;background:${on ? 'var(--on)' : '#dfe6e4'};transition:left .2s"></span></button>`;
 function oSettings() {
   const c = cfg(), pr = (() => { try { return JSON.parse(localStorage.getItem('tm-profile')) || {}; } catch { return {}; } })();
   const row = (k, l, v, t = 'text') => `<label style="display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line);font-size:15px;color:var(--dim)"><span>${l}</span><input data-pf="${k}" type="${t}" value="${esc(v || '')}" autocomplete="${t === 'email' ? 'email' : 'off'}" style="width:100%;min-height:44px;background:transparent;border:0;padding:0;font-size:17px;color:var(--ink);outline:none"></label>`;
@@ -483,10 +487,12 @@ function oSettings() {
   <div class="row" style="min-height:46px"><button class="ico" ${act('close')} aria-label="Close">${ic('x')}</button><h2 class="grow" style="text-align:center;padding-right:44px">Settings</h2></div>
   <div style="display:grid;justify-items:center"><button class="avl" ${act('photo')} aria-label="Change profile photo" style="position:relative;padding:0;border-radius:50%;width:112px;height:112px">${pic}<span style="position:absolute;right:-4px;bottom:-2px;color:var(--mint);display:grid;place-items:center;filter:drop-shadow(0 1px 3px #000)"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px;stroke-width:2.2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></span></button></div>
   <div style="display:grid;border-top:1px solid var(--line)">${row('firstName', 'First name', pr.firstName)}${row('lastName', 'Last name', pr.lastName)}${row('email', 'Email', pr.email, 'email')}</div>
-  <div class="kv" style="min-height:56px;border-bottom:1px solid var(--line)"><span>Timer sounds</span><button ${act('soundt')} role="switch" aria-checked="${c.sound}" aria-label="Timer sounds" style="width:52px;height:30px;border-radius:99px;background:${c.sound ? 'var(--mint)' : 'var(--up)'};border:1px solid var(--line);position:relative;flex:none"><span style="position:absolute;top:3px;left:${c.sound ? 25 : 3}px;width:22px;height:22px;border-radius:50%;background:${c.sound ? 'var(--on)' : '#dfe6e4'};transition:left .2s"></span></button></div>
+  <div class="kv" style="min-height:56px;align-items:center;border-bottom:1px solid var(--line)"><span>Timer sounds</span>${toggle('soundt', c.sound, 'Timer sounds')}</div>
+  <div class="kv" style="padding-bottom:16px;align-items:center;border-bottom:1px solid var(--line)"><span>Add weights to all exercises<br><small>Log a weight for every gym exercise, including bodyweight moves and holds. Your last weight shows next time so you can build on it.</small></span>${toggle('allwt', c.allw, 'Add weights to all exercises')}</div>
   <button class="mi" ${act('tabx', 'progress')}><b class="grow">Workout Log</b>${ic('r')}</button>
-  <button class="mi" ${act('resetask')} style="color:#ff8a8a"><b class="grow">Reset app</b></button>
-  <small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small></div>`;
+  <small>${syncNote() ? syncNote() + '. ' : ''}You need a connection to open the app.</small>
+  <button class="btn alt" style="gap:10px" ${act('logout')}>${ic('logout')}Log out</button>
+  <button class="mi" ${act('wipeask')} style="color:#ff8a8a"><b class="grow">Clear app data</b></button></div>`;
 }
 let shown = '';
 function drawOv() {
@@ -513,8 +519,20 @@ const A = {
   movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; S.day = d; draw(); toast('Moved to ' + nice(d)); },
   open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
   settings: () => show({ t: 'settings', back: S.ov }),
-  resetask: () => show({ t: 'ask', q: 'Reset the app?', b: 'This signs you out on this device and restarts at the welcome screen. Your account and progress stay saved. Use Log back in with your email to restore them.', btns: [['Reset', 'resetok', ''], ['Cancel', 'close', '']], back: S.ov }),
-  resetok: () => window.tmReset?.(), photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
+  logout: () => window.tmLogout?.(),
+  wipeask: () => show({ t: 'ask', q: 'Clear all app data?', b: 'This permanently deletes your profile, your program and schedule, your favorites and every workout and weight you have logged, on this device and from your account. It cannot be undone, and logging back in will not bring it back. You will need your team code to sign up again.', btns: [['Clear everything', 'wipeok', ''], ['Cancel', 'close', '']], back: S.ov }),
+  wipeok: async () => {
+    const b = $('#ov [data-a=wipeok]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Clearing...';
+    const token = lsGet('tm-session')?.token;
+    // delete the account first; if that fails nothing on this device is touched. 401 means it is already gone.
+    try { if (token) await api('profile', { method: 'DELETE', token }); }
+    catch (e) { if (e.status !== 401) { drawOv(); return toast('Could not clear your data. Check your connection and try again.'); } }
+    wiped = true; col = null; Object.values(wait).forEach(clearTimeout);
+    ['hcfc-' + uid, 'hcfc-last', 'hcfc-local'].forEach(k => { try { localStorage.removeItem(k); } catch { } });
+    try { history.replaceState(null, '', location.pathname); } catch { }
+    window.tmLogout?.();
+  },
+  allwt: () => { put('set', { ...cfg(), allw: !cfg().allw }); draw(); }, photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
   restday: v => { put('set', { ...cfg(), rest: +v }); draw(); },
   live: () => show({ t: 'live', date: prog()?.start || nextMon() }), lvset: v => { S.ov.date = v; drawOv(); },
   golive: () => { const p = prog(), d = S.ov.date; put('prog', { id: p?.id || 'r' + Date.now().toString(36), start: d, on: true }); S.ov = null; S.tab = 'today'; S.day = today() >= d ? today() : d; draw(); toast(`Off season is live from ${nice(d)}`); },
@@ -538,7 +556,7 @@ const A = {
   start: v => { awake(); openPlay(v); }, finish: v => { const s = find(v), had = log(v); ensure(s); if (!had) edit(v, l => { l.quick = 1; }); openPlay(v, pagesOf(s).length); },
   page: v => { const o = S.ov, l = log(o.key), n = pagesOf(find(o.key)).length; o.i = +v; o.reps = o.every = null; C = null; if (o.i >= n && !o.f) o.f = finishForm(o.key, l); if (T?.hold) T = null; drawOv(); },
   set: v => { awake(); const { p, key, s } = cur(), i = +v, l0 = log(key), was = setsOf(l0, p)[i].ok; let left = 0;
-    edit(key, l => { const a = setsOf(l, p), x = a[i]; x.ok = !was; if (x.ok) { if (p.kind === 'w' && x.w == null) { const n = num($('#w' + i)?.placeholder) ?? a.slice(0, i).reverse().find(q => q.w != null)?.w; if (n != null) x.w = n; } if (x.r == null && p.reps !== 'AMRAP') x.r = p.reps; } l.x[p.id] = { sets: a }; left = a.filter(q => !q.ok).length; });
+    edit(key, l => { const a = setsOf(l, p), x = a[i]; x.ok = !was; if (x.ok) { if (hasW(p) && x.w == null) { const n = num($('#w' + i)?.placeholder) ?? a.slice(0, i).reverse().find(q => q.w != null)?.w; if (n != null) x.w = n; } if (x.r == null && p.reps !== 'AMRAP') x.r = p.reps; } l.x[p.id] = { sets: a }; left = a.filter(q => !q.ok).length; });
     T = was ? null : { end: Date.now() + p.rest * 1000 }; drawOv(); if (!was && !left) toast('Exercise complete'); },
   addset: () => { const { p, key } = cur(); edit(key, l => { l.x[p.id] = { sets: [...setsOf(l, p), {}] }; }); drawOv(); },
   hold: v => { awake(); T = { end: Date.now() + v * 1000, hold: 1 }; tickAll(); }, more: () => { if (T) { T.end += 15000; T.b = 0; tickAll(); } }, stop: () => { T = null; tickAll(); },
