@@ -147,7 +147,7 @@
     err('');
     $('#jsh').hidden = true; $('#jsp').hidden = true; $('#jsf').hidden = false;
     $('#jT').textContent = m === 'new' ? 'Get started' : 'Welcome back';
-    $('#jP').textContent = m === 'new' ? NEW_P : 'Enter the email you signed up with and we will bring back your progress.';
+    $('#jP').textContent = m === 'new' ? NEW_P : 'Enter the email you used when you signed up to resume your progress.';
     $('#jN').hidden = m !== 'new';
     $('#jE').enterKeyHint = m === 'new' ? 'next' : 'go';
     $('#jB').disabled = false;
