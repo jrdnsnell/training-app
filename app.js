@@ -161,7 +161,8 @@ const S = { tab: 'today', day: today(), wk: 0, lib: 'all', jr: true, ov: null };
 const act = (a, v = '') => `data-a="${a}" data-v="${esc(v)}"`;
 const TABS = { today: 'Home', plan: 'Plan', library: 'Library' };
 const fav = ref => !!G('fav_' + ref);
-const count = s => { const x = s.blocks.at(-1), n = x ? x.items.length : 0; return n && s.type === 'gym' ? n + ' exercises' : s.type === 'fitness' ? n + (n > 1 ? ' runs' : ' run') : ''; };
+const lifts = s => s.blocks.flatMap(b => b.items).filter(x => x.k === 'lift');
+const count = s => { const n = s.type === 'gym' ? lifts(s).length : s.blocks.at(-1)?.items.length || 0; return n && s.type === 'gym' ? n + ' exercises' : s.type === 'fitness' ? n + (n > 1 ? ' runs' : ' run') : ''; };
 const clockT = t => new Date('2000-01-01T' + t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const meta = s => [s.at && clockT(s.at), s.time !== 'Any time' && s.time, count(s)].filter(Boolean).join(' • ');
 const syncNote = () => ({ wait: 'Connecting...', ok: 'Synced to your account', off: '', slow: 'Can’t reach your saved data yet. Changes stay on this device until it connects.', err: 'Sync problem. Changes are saved on this device.' })[sync];
@@ -197,7 +198,7 @@ function vPlan() {
 }
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
-  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '12 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
+  return `<div class="card">${open ? bg('off') : bgw('off')}${open ? `<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button>` : ''}<div class="cardt"><span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}</div><div class="cardb">${open ? '<h2>Off season</h2>' : '<h1>Off season</h1>'}<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div></div></div>`;
 }
 const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
 function vProgram() {
@@ -216,7 +217,7 @@ function vLibrary() {
 function vProgress() {
   const L = doneLogs(), p = prog(), mins = L.reduce((t, [, l]) => t + (l.mins || 0), 0), wks = new Set(L.map(([, l]) => monday(l.d))).size;
   const seen = {}; for (const [, l] of [...L].reverse()) for (const e in l.x || {}) for (const s of l.x[e].sets || []) if (s.ok && s.w) { const w = conv(s.w, l.unit); (seen[e] ||= { f: w, m: w, l: w }).m = Math.max(seen[e].m, w); seen[e].l = w; }
-  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT].map(x => [x.id, x.name])), u = cfg().unit;
+  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT, ...UBC.flatMap(b => b.items)].map(x => [x.id, x.name])), u = cfg().unit;
   return `<h1>Journal</h1><div class="stat2"><div><b>${L.length}</b><span>Sessions done</span></div><div><b>${mins >= 60 ? Math.floor(mins / 60) + 'h ' + mins % 60 + 'm' : mins + ' min'}</b><span>Time trained</span></div><div><b>${wks}</b><span>Active weeks</span></div></div>
   <div class="cols"><div class="stackc" style="gap:20px"><section class="panel"><h3 class="lh3">Lifts</h3>${Object.keys(seen).length ? `<table><thead><tr><th>Exercise</th><th>First</th><th>Latest</th><th>Best</th></tr></thead><tbody>${Object.entries(seen).map(([e, s]) => `<tr><td>${esc(nm[e] || e)}</td><td>${fmtW(s.f)}</td><td>${fmtW(s.l)}</td><td class="acc"><b>${fmtW(s.m)} ${u}</b></td></tr>`).join('')}</tbody></table>` : '<p class="dim">Log weights in a gym session and your lifts show here.</p>'}</section>
 </div>
@@ -256,7 +257,7 @@ const exRow = x => `<div class="er"><b>${esc(x.name)}</b><div class="row" style=
 function oPreview({ key }) {
   const s = find(key), l = log(key); if (!s && !l) return sheet('<h2>Session not found</h2>');
   if (!s) return sheet(`<h2 style="padding-right:50px">${esc(nm2(l.ti))}</h2><p>${nice(l.d)}</p>${summary(l)}`);
-  const tm = s.time !== 'Any time' && s.time || (s.type === 'fitness' ? '' : s.est) || '', pre = key.startsWith('pre-'), dn = l?.st === 'done', gear = [...new Set(s.blocks.flatMap(b => b.items).map(x => GEAR[x.id]).filter(Boolean))], n = s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? s.blocks.at(-1).items.reduce((t, x) => t + x.sets, 0) : 0;
+  const tm = s.time !== 'Any time' && s.time || (s.type === 'fitness' ? '' : s.est) || '', pre = key.startsWith('pre-'), dn = l?.st === 'done', gear = [...new Set(s.blocks.flatMap(b => b.items).map(x => GEAR[x.id]).filter(Boolean))], n = s.type === 'gym' ? lifts(s).length : s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? lifts(s).reduce((t, x) => t + x.sets, 0) : 0;
   const btn = (i, t, a, v, on) => `<button class="${on ? 'acc fill' : ''}" ${act(a, v)}>${ic(i)}<span>${t}</span></button>`;
   return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="dtop"><button class="ico dark" ${act('close')} aria-label="Close">${ic('x')}</button><b class="grow">${s.date ? nice(s.date, { weekday: 'long', month: 'long', day: 'numeric' }) : TYPES[s.type]}</b><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>
   <div class="plb"><div class="dart">${art(s)}</div><div class="dh"><h1>${esc(s.title)}</h1>${gear.length ? `<p>${esc(gear.join(' • '))}</p>` : `<p>${TYPES[s.type]}</p>`}
@@ -278,7 +279,7 @@ function oSwap({ key, src }) {
   return sheet(`<div style="padding-right:50px"><small>Swap out ${esc(s.title)}</small><h2>Swap workout</h2></div><div class="chips">${[['lib', 'Library'], ['favs', 'Favorites'], ['plan', 'This week’s plan']].map(([k, n]) => `<button ${act('swsrc', k)} aria-pressed="${k === src}">${n}</button>`).join('')}</div><div class="stackc" style="gap:8px">${l.map(([r, x]) => `<div class="prow">${thumb(x)}<button class="hit" ${act('swgo', r)} aria-label="Swap in ${esc(x.title)}"></button><div class="grow"><small>${esc([TYPES[x.type], x.time].filter(Boolean).join(' • '))}</small><b class="wt">${esc(x.title)}</b></div></div>`).join('') || `<div class="drop">${src === 'favs' ? 'No favorites yet' : 'No program is live this week'}</div>`}</div>`);
 }
 function summary(l) {
-  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT].map(x => [x.id, x])), u = l.unit || 'lb';
+  const nm = Object.fromEntries([...GYM_A, ...GYM_B, ...CIRCUIT, ...UBC.flatMap(b => b.items)].map(x => [x.id, x])), u = l.unit || 'lb';
   const g = [['Time', l.mins && l.mins + ' min'], ['Effort', l.rpe && l.rpe + '/10']].filter(x => x[1]);
   const sets = Object.entries(l.x || {}).filter(([k, v]) => nm[k] && v.sets?.some(s => s.ok));
   return `${g.length ? `<div class="dl">${g.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>` : ''}${l.note ? `<p>${esc(l.note)}</p>` : ''}${sets.length ? `<div>${sets.map(([k, v]) => `<div class="kv" style="padding:6px 0"><span>${esc(nm[k].name)}</span><b style="text-align:right">${v.sets.filter(s => s.ok).map(s => esc(s.w ? `${fmtW(s.w)} ${u} × ${s.r ?? ''}` : s.r ?? '')).join(', ')}</b></div>`).join('')}</div>` : ''}`;

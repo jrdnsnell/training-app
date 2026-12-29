@@ -34,6 +34,25 @@ const CIRCUIT = [
   lift('twist', 'Russian twists', 'b', 25, 'reps/side', 3, 60),
   lift('plank', 'Low plank', 'h', 60, 'secs', 3, 60)
 ];
+// Upper Body Control. Ids are unique per item because the row appears in two blocks and logs are kept by id.
+const UBC = [
+  { name: 'Strength', items: [
+    lift('ubrow', 'Single-arm row', 'w', 8, 'reps/side', 3, 90, 'Dumbbell'),
+    lift('ubhkp', 'Half-kneeling single-arm press', 'w', 8, 'reps/side', 3, 90, 'Landmine, or a dumbbell in a corner'),
+    lift('ubfloor', 'Single-arm floor press', 'w', 8, 'reps/side', 3, 90, 'Dumbbell'),
+    lift('ubohp', 'Single-arm overhead press', 'w', 8, 'reps/side', 3, 90, 'Dumbbell')
+  ] },
+  { name: 'Balance', items: [
+    lift('ubrow2', 'Single-arm row', 'w', 8, 'reps/side', 2, 60, 'Dumbbell'),
+    lift('ubfly', 'Single-arm reverse fly', 'w', 10, 'reps/side', 2, 60, 'Dumbbell')
+  ] },
+  { name: 'Core', items: [
+    lift('ubpallof', 'Pallof press hold', 'h', 30, 'secs/side', 3, 60, 'Cable or resistance band'),
+    lift('ubcarry', 'Suitcase carry', 'h', 30, 'secs/side', 3, 60, 'Dumbbell or kettlebell'),
+    lift('ubbug', 'Dead bug', 'b', 10, 'reps/side', 3, 60),
+    lift('ubplank', 'Side plank reach', 'h', 30, 'secs/side', 2, 60)
+  ] }
+];
 // Load steps as a share of the week 1 weight. Weeks 5 and 6 hold at 110%.
 const LOAD = [1, 1.04, 1.07, 1.10, 1.10, 1.10];
 const loadNote = w => w === 0 ? 'Choose moderate weights. You will build on these loads in the coming weeks.'
@@ -125,6 +144,7 @@ const gymA = w => ({ type: 'gym', title: 'Lower Strength', load: w, est: GYM_EST
 const gymB = w => ({ type: 'gym', title: 'Lower Power', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_B }] });
 const circuit = () => ({ type: 'gym', title: 'Full circuit', blocks: [GYM_WARM, { name: 'Circuit', items: CIRCUIT }] });
 const upper = () => ({ type: 'gym', title: 'Upper body gym', bg: 'upper', est: '75 min', blocks: [GYM_WARM, { name: 'Upper body', items: [] }] });
+const upperControl = () => ({ type: 'gym', title: 'Upper Body Control', bg: 'upper', est: '60 min', blocks: UBC });
 const mobility = () => ({ type: 'mobility', title: 'Mobility session', blocks: [] });
 const recovery = () => ({ type: 'recovery', title: 'Recovery', est: '45 min', blocks: [{ name: 'Recovery day', items: [task('mob', 'Mobility session'), task('bike', 'Bike or jog'), task('foam', 'Stretch and foam roll')] }] });
 const tech = () => ({ type: 'skill', title: 'Technical work', est: '60 min', blocks: [] });
@@ -148,6 +168,8 @@ function planDay(w, d) {
   const out = [], put = (id, s) => out.push({ ref: `w${w + 1}d${d}-${id}`, ...s }), putRun = f => put('fit', { ...fitness(...f, 1), est: RUN_EST[d]?.[w] ? `~${RUN_EST[d][w]} min` : '' });
   if (d === restDay) { put('rec', recovery()); return out; }
   if (d === 0) put('gym', gymA(w));
+  // 'ubc', not the old 'up' id: results logged for the removed Upper body gym must not mark this one done
+  if (d === 1 && w > 1) put('ubc', upperControl());
   if (d === 2) putRun(WED[w]);
   if (d === 4) { put('gym', gymB(w)); if (FRI[w]) putRun(FRI[w]); }
   if (d === 6) putRun(SUN[w]);
