@@ -13,7 +13,7 @@
 <style>
 :root{color-scheme:dark;--bg:#070909;--panel:#141818;--up:#212727;--line:#2a3131;--ink:#fff;--dim:#a3adab;--mint:#dfff00;--on:#0c0e00;
 /* Type scale: every font size in the app uses one of these.
-   xs details, labels, dates, chips, notes | sm item titles, buttons, reading text | md header, body, inputs, menu items (inputs must stay 16px or iOS zooms)
+   xs workout titles, details, labels, dates, chips, notes | sm exercise names, buttons, reading text | md header, body, inputs, menu items (inputs must stay 16px or iOS zooms)
    lg section headings, stats | xl card titles | display screen titles | timer, clock workout counters */
 --t-xs:12px;--t-sm:14px;--t-md:16px;--t-lg:20px;--t-xl:28px;--t-display:clamp(28px,4.4vw,40px);--t-timer:50px;--t-clock:68px;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -21,7 +21,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-md)/1.45 Archivo,system-ui,sans-serif;overflow:hidden}
 h1,h2,h3,.wt{font-stretch:125%;font-weight:900;text-transform:uppercase;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:var(--t-display)}h2{font-size:var(--t-lg)}h3{font-size:var(--t-md)}.wt{display:block;font-size:var(--t-sm);line-height:1.2;overflow-wrap:break-word}
+h1{font-size:var(--t-display)}h2{font-size:var(--t-lg)}h3{font-size:var(--t-md)}.wt{display:block;font-size:var(--t-xs);line-height:1.2;overflow-wrap:break-word}
 p{margin:0}p,ol{font-size:var(--t-sm)}small{font-size:var(--t-xs);color:var(--dim)}.dim{color:var(--dim)}.acc{color:var(--mint)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
