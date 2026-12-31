@@ -180,4 +180,11 @@ const LIB = { gymA: gymA(0), gymB: gymB(0), circuit: circuit(), upper: upper(), 
 for (const [r, reps, sets, clock] of [['1', [4], 1, '~2 min'], ['2A', [4], 1, '~2 min'], ['3B', [4], 1, '~6–8 min'], ['4A', [8], 1, '~5–6 min'], ['4B', [8], 2, '~13 min'], ['4C', [1], 1], ['4D', [10], 2, '~15–17 min'], ['4E', [3, 4], 1, '~6–8 min'], ['5A', [6], 4, '~22 min'], ['5B', [6], 3, '~22 min'], ['5C', [1], 1]])
   LIB['run' + r] = { ...fitness(RUNS[r].name, [run(r, reps, sets, clock)]), note: RUNS[r].desc ? '' : `Run ${r}. ${RUNS[r].cat}.` };
 
-const GEAR = { squat: 'Barbell', split: 'Dumbbells', trap: 'Trap bar', latsq: 'Kettlebell', morning: 'Barbell', bulg: 'Dumbbells', boxj: 'Box', row: 'Barbell', kbsq: 'Kettlebell', lunge3: 'Body weight', medpush: 'Medicine ball' };
+// equipment tag per exercise id
+const GEAR = {
+  squat: 'Barbell', copen: 'Bench', rdl: 'Barbell', split: 'Dumbbells', bridge: 'Body weight', pull: 'Pull-up bar', pallof: 'Cable machine',
+  trap: 'Trap bar', latsq: 'Kettlebell', morning: 'Barbell', bulg: 'Dumbbells', boxj: 'Box', row: 'Barbell', press: 'Dumbbells',
+  kbsq: 'Kettlebell', lunge3: 'Body weight', medpush: 'Medicine ball', sit3: 'Body weight', twist: 'Body weight', plank: 'Body weight',
+  ubrow: 'Dumbbells', ubhkp: 'Landmine or dumbbell', ubfloor: 'Dumbbells', ubohp: 'Dumbbells', ubrow2: 'Dumbbells', ubfly: 'Dumbbells',
+  ubpallof: 'Cable or band', ubcarry: 'Dumbbell or kettlebell', ubbug: 'Body weight', ubplank: 'Body weight'
+};
