@@ -114,7 +114,7 @@ const RUNS = {
   '5C': { name: '1 Mile Tempo Run', mins: 7,
     desc: 'Run one mile at a steady, comfortably hard effort. Start controlled and hold the same effort through the finish. On a scale of 1 to 10, aim for about 7: you can speak in short phrases but not hold a full conversation. The 6:30 to 7:00 mile pace from Wednesdays is a reference only.' },
   'mile': { name: '1 Mile Aerobic Run', mins: 7, desc: 'Run 1 mile at a 6:30 pace.' },
-  'mile2': { name: '1 Mile Aerobic Run x2', mins: 19, desc: 'Run 1 mile at a 7:00 pace. Rest 5 minutes, then run a second mile at a 7:00 pace.' },
+  'mile2': { name: '2x Mile Run', mins: 19, desc: 'Run 1 mile at a 7:00 pace. Rest 5 minutes, then run a second mile at a 7:00 pace.' },
   '2mile': { name: '2 Mile Aerobic Run', mins: 13, desc: 'Run 2 miles at a 6:30 pace.' },
   'pyramid': { name: 'Pyramid Sprints', mins: 13, desc: 'Set cones at 10, 20, 30, 40, 50 and 60 yards. Sprint out to each cone and trot back to the start. Do 6 sprints to 10 yards, 5 to 20, 4 to 30, 3 to 40, 2 to 50 and 1 to 60. Complete 2 sets with 3 minutes rest between sets.' },
   'pitch': { name: 'Full Pitch Runs', mins: 15, work: [20, 20], every: [30], setRest: 90,

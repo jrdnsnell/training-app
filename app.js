@@ -110,7 +110,7 @@ const conv = (w, from) => { const to = cfg().unit; from ||= to; return w == null
 const r25 = w => Math.round(w / 2.5) * 2.5;
 const tpl = ref => { if (ref === 'offfeet') ref = 'skills'; const m = /^w(\d)d(\d)-/.exec(ref || ''); return m ? planDay(m[1] - 1, +m[2]).find(s => s.ref === ref) : LIB[ref] ? { ref, ...LIB[ref] } : null; };
 const progKey = (p, ref) => `${p.id}-${ref}`;
-const RENAMED = { 'Skills': 'Technical work', 'Off-feet conditioning or skills': 'Technical work', 'Off-feet conditioning or technical work': 'Technical work', 'Upper extras': 'Upper body gym', 'Rest and recover': 'Recovery' };
+const RENAMED = { '1 Mile Aerobic Run x2': '2x Mile Run', 'Skills': 'Technical work', 'Off-feet conditioning or skills': 'Technical work', 'Off-feet conditioning or technical work': 'Technical work', 'Upper extras': 'Upper body gym', 'Rest and recover': 'Recovery' };
 const nm2 = t => RENAMED[t] || t;
 const addSess = (id, a, date) => { const t = a.ref && tpl(a.ref); return { ...(t || { time: a.time ? '' : 'Any time', blocks: [] }), key: `a-${id}-${date}`, add: id, date, type: a.type, title: nm2(a.title), at: a.time, note: a.note || t?.note || '', ref: a.ref || '' }; };
 function on(date) {
