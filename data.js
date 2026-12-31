@@ -153,9 +153,9 @@ const fitness = (title, runs) => ({ type: 'fitness', title, note: runs.some(x =>
 
 const WEEKS = 6;
 // one run per session
-const solo = (r, reps = 1, sets = 1) => [RUNS[r].name, [run(r, [reps], sets)]];
-const WED = [solo('mile'), solo('mile2'), solo('2mile'), solo('2mile'), solo('2mile'), solo('2mile')];
-const SUN = [solo('pyramid'), solo('4C'), solo('pitch', 8, 3), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5)];
+const solo = (r, reps = 1, sets = 1, extra) => [RUNS[r].name, [run(r, [reps], sets, undefined, extra)]];
+const WED = [solo('mile'), solo('mile2', 1, 2, { name: RUNS.mile.name }), solo('2mile'), solo('2mile'), solo('2mile'), solo('2mile')];
+const SUN = [solo('pyramid', 21, 2), solo('4C'), solo('pitch', 8, 3), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5), solo('boxhalf', 8, 5)];
 const FRI = [null, null, null,
   ['Hard easies', [run('5A', [4, 5, 6], 1, '~3–4 min', { note: 'Sets are not stated for this session, so run one set after the gym.' })]],
   solo('5C'),

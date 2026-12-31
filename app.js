@@ -261,10 +261,10 @@ const sheet = h => `<div class="sheet" role="dialog" aria-modal="true"><button c
 const repT = x => x.reps.length > 1 ? `${x.reps[0]}–${x.reps.at(-1)}` : x.reps[0];
 const runDose = x => `${repT(x)} ${RUNS[x.r].seq ? 'sequences' : x.reps.at(-1) === 1 ? 'rep' : 'reps'} × ${x.sets} set${x.sets > 1 ? 's' : ''}`;
 const chip = t => t ? `<span class="chip">${esc(t)}</span>` : '';
-// "3x" ahead of the name, then the equipment tag and the reps for every set
-const exName = x => `<b>${x.k === 'lift' || x.sets > 1 ? `<em>${x.sets}x</em> ` : ''}${esc(x.name)}</b>`;
+// "3x" ahead of the name when there is more than one set, then the equipment tag and the reps for every set
+const exName = x => `<b>${x.sets > 1 ? `<em>${x.sets}x</em> ` : ''}${esc(x.name)}</b>`;
 const repsT = x => { const per = /\/(\w+)/.exec(x.unit || ''), n = x.k === 'run' ? repT(x) : x.kind === 'h' ? x.reps + 's' : x.reps; return `${x.kind === 'h' ? 'Hold' : 'Reps'} ${Array(x.sets).fill(n).join(', ')}${per ? ' per ' + per[1] : / each$/.test(x.unit || '') ? ' each' : ''}`; };
-const exSub = x => { const desc = x.k === 'run' && RUNS[x.r].desc, t = x.k === 'lift' ? repsT(x) : x.k === 'task' ? x.tip : desc ? (x.sets > 1 ? repsT(x) : '') : [RUNS[x.r].seq ? runDose(x) : repsT(x), x.clock].filter(Boolean).join(' • '), tag = x.k === 'lift' ? GEAR[x.id] : x.k === 'run' && !desc ? 'Run ' + x.r : ''; return tag || t ? `<span class="exs">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${t ? `<small>${esc(t)}</small>` : ''}</span>` : ''; };
+const exSub = x => { const desc = x.k === 'run' && RUNS[x.r].desc, t = x.k === 'lift' ? repsT(x) : x.k === 'task' ? x.tip : desc ? (x.sets > 1 && x.reps.at(-1) > 1 ? repsT(x) : '') : [RUNS[x.r].seq ? runDose(x) : repsT(x), x.clock].filter(Boolean).join(' • '), tag = x.k === 'lift' ? GEAR[x.id] : x.k === 'run' && !desc ? 'Run ' + x.r : ''; return tag || t ? `<span class="exs">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${t ? `<small>${esc(t)}</small>` : ''}</span>` : ''; };
 const exRow = x => `<div class="er">${exName(x)}${exSub(x)}${x.k === 'run' && RUNS[x.r].desc ? `<small>${esc(RUNS[x.r].desc)}</small>` : ''}</div>`;
 // time shown under the workout title: stated first, then worked out from its runs or sets (rest plus about 45s of work), then typical for the type
 const timeOf = s => {
