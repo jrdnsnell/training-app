@@ -28,7 +28,7 @@ const GYM_B = [
 ];
 const CIRCUIT = [
   lift('kbsq', 'Kettlebell squat / overhead press / outward press', 'w', 15, 'reps', 3, 60),
-  lift('lunge3', 'Body weight 3-way lunge', 'b', 8, 'reps/leg', 3, 60, 'Forward lunge, 45° lunge, sideways lunge = 1 rep'),
+  lift('lunge3', 'Bodyweight 3-way lunge', 'b', 8, 'reps/leg', 3, 60, 'Forward lunge, 45° lunge, sideways lunge = 1 rep'),
   lift('medpush', 'Medicine ball pushups', 'b', 10, 'reps', 3, 60, '1 hand on the medicine ball, 1 hand on the ground. Roll the ball to the other hand each rep.'),
   lift('sit3', '3 way sit-ups', 'b', 25, 'reps each', 3, 120, 'Sit-up (25), crunch (25), raised leg toe-touches (25)'),
   lift('twist', 'Russian twists', 'b', 25, 'reps/side', 3, 60),
@@ -182,9 +182,9 @@ for (const [r, reps, sets, clock] of [['1', [4], 1, '~2 min'], ['2A', [4], 1, '~
 
 // equipment tag per exercise id
 const GEAR = {
-  squat: 'Barbell', copen: 'Bench', rdl: 'Barbell', split: 'Dumbbells', bridge: 'Body weight', pull: 'Pull-up bar', pallof: 'Cable machine',
+  squat: 'Barbell', copen: 'Bodyweight', rdl: 'Barbell', split: 'Dumbbells', bridge: 'Bodyweight', pull: 'Bodyweight', pallof: 'Cable machine',
   trap: 'Trap bar', latsq: 'Kettlebell', morning: 'Barbell', bulg: 'Dumbbells', boxj: 'Box', row: 'Barbell', press: 'Dumbbells',
-  kbsq: 'Kettlebell', lunge3: 'Body weight', medpush: 'Medicine ball', sit3: 'Body weight', twist: 'Body weight', plank: 'Body weight',
+  kbsq: 'Kettlebell', lunge3: 'Bodyweight', medpush: 'Medicine ball', sit3: 'Bodyweight', twist: 'Bodyweight', plank: 'Bodyweight',
   ubrow: 'Dumbbells', ubhkp: 'Landmine or dumbbell', ubfloor: 'Dumbbells', ubohp: 'Dumbbells', ubrow2: 'Dumbbells', ubfly: 'Dumbbells',
-  ubpallof: 'Cable or band', ubcarry: 'Dumbbell or kettlebell', ubbug: 'Body weight', ubplank: 'Body weight'
+  ubpallof: 'Cable or band', ubcarry: 'Dumbbell or kettlebell', ubbug: 'Bodyweight', ubplank: 'Bodyweight'
 };
