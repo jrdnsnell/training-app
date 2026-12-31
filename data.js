@@ -89,7 +89,7 @@ const RUNS = {
     how: () => ['Start on the 18-yard box line with a running clock.', 'Run 20 seconds at 110–120% of your MAS, aiming to reach the cone right on 20s.', 'Stop, turn, and rest for the remaining 20 seconds (20 on, 20 off).', 'Run the next rep back toward the start line. Always early or late? Move the cone.'],
     cue: 'Fast, steady stride held for the full 20 seconds. Same pace every rep.',
     note: 'On a 105m pitch this cone is about 68.5m out (the program quotes about 88m). Set it where you arrive on 20s.' },
-  '4C': { name: 'Bronco Runs',
+  '4C': { name: 'Bronco Runs', mins: 5,
     desc: 'Run to the 20m line and back, then to the 40m line and back, then to the 60m line and back. Repeat 5 times, continuously, with no rest between repetitions. The clock starts and stops at the 0m line. Record your finish time. As a guide, elite male footballers typically record below 4:45, with exceptional performances under 4:30.' },
   '4D': { name: '50m returns', cat: 'Short aerobic intervals', marks: 'One cone 65m from the goal line, about 48m beyond the box line.', cones: [48],
     target: '19–21s', work: [19, 21], every: [40, 45], everyT: '40–45s', effort: '75%', suggested: true,
@@ -111,17 +111,18 @@ const RUNS = {
     legs: [[0, 72, 'Hard: length 1'], [72, 0, 'Length 2'], [0, 72, 'Length 3 (42–44s in total)'], [72, 58, 'Easy 14m', 'e']],
     how: () => ['Start on the 18-yard box line with a running clock.', 'Hard: run 3 continuous lengths (out, back, out again; about 200m). Target 42–44s.', 'Easy: walk or jog about 14m back for the rest of the minute.', 'On 60s, start the next hard rep.'],
     cue: 'Even pacing: each of the three lengths should take about 14 seconds.' },
-  '5C': { name: '1 Mile Tempo Run',
+  '5C': { name: '1 Mile Tempo Run', mins: 7,
     desc: 'Run one mile at a steady, comfortably hard effort. Start controlled and hold the same effort through the finish. On a scale of 1 to 10, aim for about 7: you can speak in short phrases but not hold a full conversation. The 6:30 to 7:00 mile pace from Wednesdays is a reference only.' },
-  'mile': { name: '1 Mile Aerobic Run', desc: 'Run 1 mile at a 6:30 pace.' },
-  'mile2': { name: '1 Mile Aerobic Run x2', desc: 'Run 1 mile at a 7:00 pace. Rest 5 minutes, then run a second mile at a 7:00 pace.' },
-  '2mile': { name: '2 Mile Aerobic Run', desc: 'Run 2 miles at a 6:30 pace.' },
-  'pyramid': { name: 'Pyramid Sprints', desc: 'Set cones at 10, 20, 30, 40, 50 and 60 yards. Sprint out to each cone and trot back to the start. Do 6 sprints to 10 yards, 5 to 20, 4 to 30, 3 to 40, 2 to 50 and 1 to 60. Complete 2 sets with 3 minutes rest between sets.' },
-  'pitch': { name: 'Full Pitch Runs', work: [20, 20], every: [30], setRest: 90,
+  'mile': { name: '1 Mile Aerobic Run', mins: 7, desc: 'Run 1 mile at a 6:30 pace.' },
+  'mile2': { name: '1 Mile Aerobic Run x2', mins: 19, desc: 'Run 1 mile at a 7:00 pace. Rest 5 minutes, then run a second mile at a 7:00 pace.' },
+  '2mile': { name: '2 Mile Aerobic Run', mins: 13, desc: 'Run 2 miles at a 6:30 pace.' },
+  'pyramid': { name: 'Pyramid Sprints', mins: 13, desc: 'Set cones at 10, 20, 30, 40, 50 and 60 yards. Sprint out to each cone and trot back to the start. Do 6 sprints to 10 yards, 5 to 20, 4 to 30, 3 to 40, 2 to 50 and 1 to 60. Complete 2 sets with 3 minutes rest between sets.' },
+  'pitch': { name: 'Full Pitch Runs', mins: 15, work: [20, 20], every: [30], setRest: 90,
     desc: 'Run the length of the pitch (100m) in 20 seconds. Rest 10 seconds. Repeat 8 times, recover for 90 seconds, then complete 3 sets.' },
-  'boxhalf': { name: 'Box to Half Sprints', work: [6, 6], every: [12], setRest: 60,
+  'boxhalf': { name: 'Box to Half Sprints', mins: 12, work: [6, 6], every: [12], setRest: 60,
     desc: 'Run from the box to half in 6 seconds. Rest 6 seconds. Repeat 8 times, recover for 1 minute, then complete 5 sets.' }
 };
+// mins = estimated total for the run with its rests, from the paces and distances in desc. The other runs carry a clock time.
 const run = (r, reps, sets, clock, extra) => ({ k: 'run', id: 'r' + r, r, name: RUNS[r].name, reps, sets, clock, ...extra });
 
 /* ---------- Checklists ---------- */
@@ -188,3 +189,5 @@ const GEAR = {
   ubrow: 'Dumbbells', ubhkp: 'Landmine or dumbbell', ubfloor: 'Dumbbells', ubohp: 'Dumbbells', ubrow2: 'Dumbbells', ubfly: 'Dumbbells',
   ubpallof: 'Cable or band', ubcarry: 'Dumbbell or kettlebell', ubbug: 'Bodyweight', ubplank: 'Bodyweight'
 };
+// Estimated minutes for workouts with no stated time and nothing in them to work it out from
+const TYPE_MINS = { fitness: 30, gym: 60, activation: 15, mobility: 20, recovery: 45, team: 90, match: 105, skill: 60, offfeet: 30 };

@@ -266,15 +266,23 @@ const exName = x => `<b>${x.k === 'lift' || x.sets > 1 ? `<em>${x.sets}x</em> ` 
 const repsT = x => { const per = /\/(\w+)/.exec(x.unit || ''), n = x.k === 'run' ? repT(x) : x.kind === 'h' ? x.reps + 's' : x.reps; return `${x.kind === 'h' ? 'Hold' : 'Reps'} ${Array(x.sets).fill(n).join(', ')}${per ? ' per ' + per[1] : / each$/.test(x.unit || '') ? ' each' : ''}`; };
 const exSub = x => { const desc = x.k === 'run' && RUNS[x.r].desc, t = x.k === 'lift' ? repsT(x) : x.k === 'task' ? x.tip : desc ? (x.sets > 1 ? repsT(x) : '') : [RUNS[x.r].seq ? runDose(x) : repsT(x), x.clock].filter(Boolean).join(' • '), tag = x.k === 'lift' ? GEAR[x.id] : x.k === 'run' && !desc ? 'Run ' + x.r : ''; return tag || t ? `<span class="exs">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${t ? `<small>${esc(t)}</small>` : ''}</span>` : ''; };
 const exRow = x => `<div class="er">${exName(x)}${exSub(x)}${x.k === 'run' && RUNS[x.r].desc ? `<small>${esc(RUNS[x.r].desc)}</small>` : ''}</div>`;
+// time shown under the workout title: stated first, then worked out from its runs or sets (rest plus about 45s of work), then typical for the type
+const timeOf = s => {
+  const stated = s.time !== 'Any time' && s.time || s.est; if (stated) return stated;
+  const its = itemsOf(s), runs = its.filter(x => x.k === 'run'), ls = lifts(s);
+  if (runs.length === 1 && runs[0].clock) return runs[0].clock;
+  const m = runs.length && runs.every(x => RUNS[x.r].mins) ? runs.reduce((t, x) => t + RUNS[x.r].mins, 0) : ls.length ? Math.round(ls.reduce((t, x) => t + x.sets * (x.rest + 45), 0) / 300) * 5 : TYPE_MINS[s.type];
+  return m ? `~${m} min` : '';
+};
 function oPreview({ key }) {
   const s = find(key), l = log(key); if (!s && !l) return sheet('<h2>Session not found</h2>');
   if (!s) return sheet(`<h2 style="padding-right:50px">${esc(nm2(l.ti))}</h2><p>${nice(l.d)}</p>${summary(l)}`);
-  const tm = s.time !== 'Any time' && s.time || (s.type === 'fitness' ? '' : s.est) || '', pre = key.startsWith('pre-'), dn = l?.st === 'done', gear = [...new Set(s.blocks.flatMap(b => b.items).map(x => GEAR[x.id]).filter(Boolean))], n = s.type === 'gym' ? lifts(s).length : s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? lifts(s).reduce((t, x) => t + x.sets, 0) : 0;
+  const tm = timeOf(s), pre = key.startsWith('pre-'), dn = l?.st === 'done', n = s.type === 'gym' ? lifts(s).length : s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? lifts(s).reduce((t, x) => t + x.sets, 0) : 0;
   const btn = (i, t, a, v, on) => `<button class="${on ? 'acc fill' : ''}" ${act(a, v)}><i class="ci">${ic(i)}</i><span>${t}</span></button>`;
   return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="dtop"><button class="ico dark" ${act('close')} aria-label="Close">${ic('x')}</button><b class="grow">${s.date ? nice(s.date, { weekday: 'long', month: 'long', day: 'numeric' }) : TYPES[s.type]}</b><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>
-  <div class="plb"><div class="dart">${art(s)}</div><div class="dh"><h1>${esc(s.title)}</h1>${gear.length ? `<p>${esc(gear.join(' • '))}</p>` : `<p>${TYPES[s.type]}</p>`}
+  <div class="plb"><div class="dart">${art(s)}</div><div class="dh"><h1>${esc(s.title)}</h1><p>${esc(tm || TYPES[s.type])}</p>
   <div class="acts">${s.ref ? btn('heart', fav(s.ref) ? 'Saved' : 'Save', 'fav', s.ref, fav(s.ref)) : ''}${pre ? btn('plan', 'Schedule', 'addref', s.ref) : btn('plan', 'Move', 'moveask', key) + btn('swap', 'Swap', 'swap', key) + btn('ok', dn ? 'Results' : 'Mark done', 'finish', key, dn)}</div></div>
-  ${tm || n ? `<div class="stat2">${sets ? `<div><b>${sets}</b><span>Total sets</span></div>` : tm ? `<div><b>${esc(tm)}</b><span>Total workout time</span></div>` : ''}${n ? `<div><b>${n}</b><span>${s.type === 'fitness' ? (n === 1 ? 'Run' : 'Runs') : s.type === 'gym' ? 'Exercises' : 'Steps'}</span></div>` : ''}</div>` : '<div class="drop" style="margin-top:20px">No exercises listed for this workout</div>'}
+  ${n ? `<div class="stat2">${sets ? `<div><b>${sets}</b><span>Total sets</span></div>` : ''}${n ? `<div><b>${n}</b><span>${s.type === 'fitness' ? (n === 1 ? 'Run' : 'Runs') : s.type === 'gym' ? 'Exercises' : 'Steps'}</span></div>` : ''}</div>` : s.est ? '' : '<div class="drop" style="margin-top:20px">No exercises listed for this workout</div>'}
   ${dn ? `<div class="panel stackc">${summary(l) || '<p>Completed</p>'}</div>` : ''}${s.note ? `<p class="dim" style="margin:18px 0 0">${esc(s.note)}</p>` : ''}
   ${s.blocks.filter(b => b.items.length).map(b => `<section><div class="kv sech"><h2>${esc(b.name)}</h2>${b.time ? `<span class="acc">${b.time}</span>` : ''}</div>${b.items.map(x => exRow(x)).join('')}</section>`).join('')}
   ${l ? `<button class="link" ${act('clear', key)}>Clear this log</button>` : ''}</div>
