@@ -205,17 +205,20 @@ function vPlan() {
   return `<div class="narrow"><div class="row"><h1 class="grow">Weekly plan</h1>${wk >= 0 ? `<span class="tag">Week ${wk + 1} of 6</span>` : ''}</div>${weekNav(mon, t)}
   ${DAY.map((n, k) => { const d = plus(mon, k); return dayRow(d, on(d).map(s => prow(s)).join('') || `<button class="drop" ${act('formon', d)}>Nothing planned. Tap to add.</button>`); }).join('')}</div>`;
 }
+// Library card for any program: labels sit above the title; a running program gets its settings button top right
+const progCard = ({ art, open, tags, title, text, foot = '', live, cls = '' }) => `<div class="card ${cls}">${bg(art)}${open ? `<button class="hit" ${act('tab', open)} aria-label="Open ${title}"></button>` : ''}<div class="cardt"><span class="grow"></span>${live ? progSet() : ''}</div><div class="cardb"><div class="tags">${tags}</div><h2>${title}</h2><p>${text}</p>${foot}</div></div>`;
+const progSet = () => `<button class="ico dark" ${act('progset')} aria-label="Program settings">${ic('tune')}</button>`;
 // open = the card in the Library. Without it, the full-width header of the program page, whose image sits behind the top bar.
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
   const tags = `<span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}`;
-  const dates = `<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days'}</p>`;
-  // a running program keeps its two options behind one settings button; otherwise the button is Start
-  const foot = h => p ? `<div class="pset"><div class="stackc" style="gap:8px">${h}${dates}</div><button class="ico dark" ${act('progset')} aria-label="Program settings">${ic('tune')}</button></div>` : `${h}${dates}<div class="row"><button class="btn grow" ${act('live')}>Start</button></div>`;
-  return open ? `<div class="card">${bg('off')}<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button><div class="cardt">${tags}</div><div class="cardb">${foot('<h2>Off season</h2>')}</div></div>`
-    : `<div class="phbg">${bgw('off')}</div><div class="phero"><div class="row">${tags}</div>${foot('<h1>Off season</h1>')}</div>`;
+  const text = p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days';
+  const foot = p ? '' : `<div class="row"><button class="btn grow" ${act('live')}>Start</button></div>`;
+  if (open) return progCard({ art: 'off', open: 'program', tags, title: 'Off season', text, foot, live: !!p });
+  const head = `<h1>Off season</h1><p>${text}</p>`;
+  return `<div class="phbg">${bgw('off')}</div><div class="phero"><div class="tags">${tags}</div>${p ? `<div class="pset"><div class="stackc" style="gap:8px">${head}</div>${progSet()}</div>` : head + foot}</div>`;
 }
-const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
+const inCard = () => progCard({ art: 'in', cls: 'soon', tags: '<span class="pri day">Coming soon</span>', title: 'In season', text: 'This program will show up here when it is ready.', foot: '<div class="row"><button class="btn alt grow" disabled>Coming soon</button></div>' });
 function vProgram() {
   const p = prog(), w = S.wk, cur = p ? Math.floor(diff(today(), p.start) / 7) : -1;
   return `<div class="narrow"><button class="link back" ${act('tab', 'library')}>${ic('l')}Library</button>${offCard()}<div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('wk', k)} aria-pressed="${k === w}">Week ${k + 1}${k === cur ? ' (now)' : ''}</button>`).join('')}</div>
