@@ -295,7 +295,7 @@ function oPreview({ key }) {
   const btn = (i, t, a, v, on) => `<button class="${on ? 'acc fill' : ''}" ${act(a, v)}><i class="ci">${ic(i)}</i><span>${t}</span></button>`;
   const meta = [...(s.date ? [nice(s.date, { weekday: 'long' }), nice(s.date, { month: 'short', day: 'numeric', year: 'numeric' })] : [TYPES[s.type]]), tm].filter(Boolean).join(' • '), gear = gearOf(s);
   return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="dtop"><button class="ico" ${act('close')} aria-label="Close">${ic('x')}</button><button class="ico" ${act('settings')} aria-label="Settings">${ic('tune')}</button></div><div class="plb">
-  <div class="dfull"><div class="phbg">${art(s)}</div>${dn ? '<div class="tags"><span class="pri dn">Completed</span></div>' : ''}<p>${esc(meta)}</p><h1>${esc(s.title)}</h1>${gear ? `<b>${esc(gear)}</b>` : ''}
+  <div class="dfull"><div class="phbg" style="background:url(bg/${s.bg || ARTOF[s.type] || 'fitness'}-s.webp) center/cover">${art(s)}</div>${dn ? '<div class="tags"><span class="pri dn">Completed</span></div>' : ''}<p>${esc(meta)}</p><h1>${esc(s.title)}</h1>${gear ? `<b>${esc(gear)}</b>` : ''}
   <div class="acts">${s.ref ? btn('heart', fav(s.ref) ? 'Saved' : 'Save', 'fav', s.ref, fav(s.ref)) : ''}${pre ? btn('plan', 'Schedule', 'addref', s.ref) : btn('plan', 'Move', 'moveask', key) + btn('swap', 'Swap', 'swap', key) + btn('ok', dn ? 'Results' : 'Mark done', 'finish', key, dn)}</div></div>
   ${n ? `<div class="stat2">${sets ? `<div><b>${sets}</b><span>Total sets</span></div>` : ''}${n ? `<div><b>${n}</b><span>${s.type === 'fitness' ? (n === 1 ? 'Run' : 'Runs') : s.type === 'gym' ? 'Exercises' : 'Steps'}</span></div>` : ''}</div>` : s.est ? '' : '<div class="drop" style="margin-top:20px">No exercises listed for this workout</div>'}
   ${dn ? `<div class="panel stackc">${summary(l) || '<p>Completed</p>'}</div>` : ''}${s.note ? `<p class="dim" style="margin:18px 0 0">${esc(s.note)}</p>` : ''}
@@ -548,10 +548,25 @@ function oSettings() {
   <button class="mi" ${act('wipeask')} style="color:#ff8a8a"><b class="grow">Clear app data</b></button></div>`;
 }
 let shown = '';
+// The workout page slides up over the app and back down. Same easing as the + menu, a little longer because it travels the full screen.
+function slideDet(box, el, open) {
+  // phones: the top corners stay rounded while it moves and square off as it lands
+  const phone = innerWidth < 700, y = phone ? 100 : 104, rad = '26px 26px 0 0';
+  const at = { transform: 'translateY(0)', ...(phone && { borderRadius: '0px' }) }, off = { transform: `translateY(${y}vh)`, ...(phone && { borderRadius: rad }) };
+  const near = phone ? [{ transform: `translateY(${y * .04}vh)`, borderRadius: rad, offset: open ? .96 : .04 }] : [];
+  const o = { duration: open ? 420 : 260, easing: open ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: open ? 'none' : 'forwards' }, dim = [{ backgroundColor: 'transparent' }, { backgroundColor: '#000b' }];
+  box.animate(open ? dim : dim.reverse(), o); return el.animate(open ? [off, ...near, at] : [at, ...near, off], o);
+}
+// keeps the closing page on screen in its own layer while it slides away
+function leaveDet(el) {
+  const y = el.querySelector('.plb').scrollTop, out = document.createElement('div'); out.className = 'ovout'; out.inert = true; out.append(el); $('#ov').before(out); el.querySelector('.plb').scrollTop = y;
+  const a = slideDet(out, el, false); a.onfinish = a.oncancel = () => out.remove();
+}
 function drawOv() {
   if (K && !S.ov) closePk();
-  const id = S.ov ? S.ov.t + (S.ov.key || '') : '', sc = $('#ov .plb') || $('#ov .sheet'), y = id === shown && sc ? sc.scrollTop : 0, fresh = id !== shown; shown = id;
-  $('#ov').innerHTML = S.ov ? OV[S.ov.t](S.ov) : ''; $('#app').inert = !!S.ov; const n = $('#ov .plb') || $('#ov .sheet'); if (n) { n.scrollTop = y; if (fresh) { n.tabIndex = -1; n.focus({ preventScroll: true }); n.style.outline = 'none'; } } tickAll();
+  const id = S.ov ? S.ov.t + (S.ov.key || '') : '', sc = $('#ov .plb') || $('#ov .sheet'), y = id === shown && sc ? sc.scrollTop : 0, fresh = id !== shown, det = $('#ov .det'), rise = !shown && S.ov?.t === 'preview' && !STILL(); shown = id;
+  if (det && !S.ov && !STILL()) leaveDet(det);
+  $('#ov').innerHTML = S.ov ? OV[S.ov.t](S.ov) : ''; $('#app').inert = !!S.ov; const n = $('#ov .plb') || $('#ov .sheet'); if (n) { n.scrollTop = y; if (fresh) { n.tabIndex = -1; n.focus({ preventScroll: true }); n.style.outline = 'none'; } } if (rise && $('#ov .det')) slideDet($('#ov'), $('#ov .det'), true); tickAll();
 }
 const draw = () => { drawMain(); drawOv(); };
 const show = o => { S.ov = o; drawOv(); };

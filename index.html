@@ -92,7 +92,7 @@ nav>*{pointer-events:auto}.pill{display:flex;background:#181d1df2;border:1px sol
 table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}td,th{text-align:left;padding:10px 6px 10px 0;border-top:1px solid var(--line);font-weight:400}th{color:var(--dim);font-size:var(--t-xs);border:0}
 /* overlays */
 #ov:empty,#toast:empty{display:none}
-#ov{position:fixed;inset:0;z-index:5;background:#000b;display:grid;place-items:end center}
+#ov,.ovout{position:fixed;inset:0;z-index:5;background:#000b;display:grid;place-items:end center;overflow:hidden}.ovout{pointer-events:none}
 .sheet{background:#171c1c;width:100%;max-width:560px;max-height:calc(100% - var(--st) - 20px);overflow-y:auto;border-radius:26px 26px 0 0;padding:24px 20px calc(24px + var(--sb));display:grid;gap:18px;align-content:start;position:relative;border:1px solid var(--line)}
 .pop{width:calc(100% - 24px);max-width:460px;max-height:calc(100% - var(--st) - 24px);margin-bottom:calc(12px + var(--sb));border-radius:26px;border-color:#3a4443;padding:20px;gap:16px;box-shadow:0 18px 50px #000a}.fh{flex-wrap:nowrap;padding-right:48px}.fh h2{font-size:var(--t-lg)}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fl{display:grid;gap:6px;font-size:var(--t-xs);color:var(--dim)}
@@ -106,7 +106,7 @@ table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}td,th{text-align
 .sheet>.x{position:absolute;right:14px;top:14px;z-index:4;background:var(--up)}.sheet .prow{background:var(--up)}.sheet .chips button[aria-pressed=false],.sheet .btn.alt{background:var(--up)}
 .mi{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;font-size:var(--t-md);border-top:1px solid var(--line)}.mi:hover{color:var(--mint)}
 .pl,.det{background:var(--bg);width:100%;height:100%;display:grid;overflow:hidden;position:relative}
-@media(min-width:700px){.pop{margin:0}#ov{place-items:center}.sheet{border-radius:26px}.pl{max-width:1000px;height:94%;border-radius:26px;border:1px solid var(--line)}.det{max-width:560px;height:94%;border-radius:26px;border:1px solid var(--line)}}
+@media(min-width:700px){.pop{margin:0}#ov,.ovout{place-items:center}.sheet{border-radius:26px}.pl{max-width:1000px;height:94%;border-radius:26px;border:1px solid var(--line)}.det{max-width:560px;height:94%;border-radius:26px;border:1px solid var(--line)}}
 .tags{display:flex;gap:8px;flex-wrap:wrap}.cardt .ico{pointer-events:auto}.pht .ico.dark{width:52px;height:52px;border:1px solid #4a5452}
 /* workout detail */
 .er .chip{margin:0!important}
