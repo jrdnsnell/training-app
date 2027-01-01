@@ -226,7 +226,7 @@ const lrow = (ref, s, a = 'open', v = 'pre-' + ref) => `<div class="prow">${thum
 const favList = () => all('fav_').map(([r]) => [r, tpl(r)]).filter(x => x[1]);
 function vLibrary() {
   const ks = ['all', 'favs', 'gym', 'fitness', 'activation', 'mobility', 'recovery', 'skill'], l = S.lib === 'favs' ? favList() : Object.entries(LIB).filter(([, s]) => S.lib === 'all' || s.type === S.lib || (S.lib === 'skill' && s.type === 'offfeet'));
-  return `<h1 style="margin-bottom:16px">Library</h1><h2 class="lh">Programs</h2><div class="car progs" id="pc" tabindex="0" role="group" aria-label="Programs">${offCard(1)}${inCard()}</div><h2 class="lh" style="margin-top:48px">Workouts</h2><div class="chips" role="group" aria-label="Type">${ks.map(k => `<button ${act('lib', k)} aria-pressed="${k === S.lib}">${k === 'all' ? 'All' : k === 'favs' ? 'Favorites' : TYPES[k]}</button>`).join('')}</div>
+  return `<h1 class="vh">Library</h1><h2 class="lh">Programs</h2><div class="car progs" id="pc" tabindex="0" role="group" aria-label="Programs">${offCard(1)}${inCard()}</div><h2 class="lh" style="margin-top:48px">Workouts</h2><div class="chips" role="group" aria-label="Type">${ks.map(k => `<button ${act('lib', k)} aria-pressed="${k === S.lib}">${k === 'all' ? 'All' : k === 'favs' ? 'Favorites' : TYPES[k]}</button>`).join('')}</div>
   <div class="grid">${l.map(([k, s]) => lrow(k, s)).join('') || '<div class="drop">Tap the heart on a workout to save it here</div>'}</div>`;
 }
 function vProgress() {
