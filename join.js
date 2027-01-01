@@ -12,13 +12,13 @@
 .jw p{margin:0;color:#a3adab;font-size:var(--t-sm)}
 .jw label{display:grid;gap:6px;font-size:var(--t-xs);color:#a3adab}
 .jw input{width:100%;min-height:52px;background:#212727;border:1px solid #2a3131;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;font-size:var(--t-md)}
-.jw button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:52px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
+.jw button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:52px;border-radius:99px;background:#78f0d2;color:#00120d;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit}
 .jw button:disabled{opacity:.55;cursor:default}
 .jw .err{color:#ff8a8a;font-size:var(--t-xs);min-height:1em}
 #jn [hidden]{display:none!important}
 .jst{position:fixed;inset:0}
 .jld{display:grid;place-items:center;background:#000}
-.jlogo{width:96px;color:#dfff00;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
+.jlogo{width:96px;color:#78f0d2;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
 .jlogo svg{width:100%;height:auto;display:block}
 @keyframes jin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes jfade{from{opacity:0}to{opacity:1}}
@@ -38,7 +38,7 @@
 .jav{justify-self:center;width:128px;height:128px;margin:8px 0}
 .jav .av{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .jgrow{display:grid;gap:16px;animation:jfade .35s ease both}
-.jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#dfff00;color:#0c0e00;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
+.jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#78f0d2;color:#00120d;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
 
   const LOGO = '<svg viewBox="0 0 578 605" aria-hidden="true"><path fill="currentColor" d="M565.736 114.395C573.166 117.511 578 124.781 578 132.838V262.312C578 273.357 569.046 282.312 558 282.312H459.964C438.128 282.312 432.093 312.312 452.23 320.756L565.734 368.349C573.165 371.465 578 378.735 578 386.793V584.312C578 595.357 569.046 604.312 558 604.312H20C8.95429 604.312 0 595.357 0 584.312V386.793C0 378.735 4.83534 371.465 12.2662 368.349L125.77 320.756C145.907 312.312 139.872 282.312 118.036 282.312H20C8.9543 282.312 0 273.357 0 262.312V132.838C0 124.781 4.83415 117.511 12.2636 114.395L281.264 1.55671C286.212 -0.519136 291.788 -0.519127 296.736 1.55672L565.736 114.395Z"/></svg>';
   // intro: centred logo loads in, then a full image screen with logo and text, then the sign-up form
