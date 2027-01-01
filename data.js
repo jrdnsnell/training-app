@@ -135,16 +135,15 @@ const WARM = cod => [
 
 /* ---------- Workouts ---------- */
 // Card art goes by workout type (ARTOF in app.js). Only upper body gym sets its own with bg.
-const GYM_WARM = { name: 'Warm-up', items: [task('act', 'Activation')] };
 const warmup = cod => ({ type: 'activation', title: 'Run warm-up', time: '10–15 min', note: 'Do this before every running session.', blocks: [{ name: 'Warm-up', items: WARM(cod) }] });
 // 20 sets, each with the program's 2 min rest plus about 45 s of work
 const GYM_EST = '~55 min';
 // run time by day and week, without a warm-up. No entry = no time shown.
 const RUN_EST = { 4: [0, 0, 0, '3–4'] };
-const gymA = w => ({ type: 'gym', title: 'Lower Strength', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_A }] });
-const gymB = w => ({ type: 'gym', title: 'Lower Power', load: w, est: GYM_EST, note: loadNote(w), blocks: [GYM_WARM, { name: 'Power and strength', items: GYM_B }] });
-const circuit = () => ({ type: 'gym', title: 'Full circuit', blocks: [GYM_WARM, { name: 'Circuit', items: CIRCUIT }] });
-const upper = () => ({ type: 'gym', title: 'Upper body gym', bg: 'upper', est: '75 min', blocks: [GYM_WARM, { name: 'Upper body', items: [] }] });
+const gymA = w => ({ type: 'gym', title: 'Lower Strength', load: w, est: GYM_EST, note: loadNote(w), blocks: [{ name: 'Power and strength', items: GYM_A }] });
+const gymB = w => ({ type: 'gym', title: 'Lower Power', load: w, est: GYM_EST, note: loadNote(w), blocks: [{ name: 'Power and strength', items: GYM_B }] });
+const circuit = () => ({ type: 'gym', title: 'Full circuit', blocks: [{ name: 'Circuit', items: CIRCUIT }] });
+const upper = () => ({ type: 'gym', title: 'Upper body gym', bg: 'upper', est: '75 min', blocks: [{ name: 'Upper body', items: [] }] });
 const upperControl = () => ({ type: 'gym', title: 'Upper Body Control', bg: 'upper', est: '60 min', blocks: UBC });
 const mobility = () => ({ type: 'mobility', title: 'Mobility session', blocks: [] });
 const recovery = () => ({ type: 'recovery', title: 'Recovery', est: '45 min', blocks: [{ name: 'Recovery day', items: [task('mob', 'Mobility session'), task('bike', 'Bike or jog'), task('foam', 'Stretch and foam roll')] }] });
