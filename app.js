@@ -286,17 +286,17 @@ const timeOf = s => {
   const m = runs.length && runs.every(x => RUNS[x.r].mins) ? runs.reduce((t, x) => t + RUNS[x.r].mins, 0) : ls.length ? Math.round(ls.reduce((t, x) => t + x.sets * (x.rest + 45), 0) / 300) * 5 : TYPE_MINS[s.type];
   return m ? `~${m} min` : '';
 };
-// label on a workout's back button: the page it was opened from
-const BACK = { today: 'Home', plan: 'Plan', library: 'Library', program: 'Off season', progress: 'Results' };
+// what a workout needs, from the gear of its lifts; bodyweight is only named when there is nothing else
+const gearOf = s => { const g = [...new Set(lifts(s).map(x => GEAR[x.id]).filter(Boolean))], k = g.filter(x => x !== 'Bodyweight'); return (k.length ? k : g).join(' • ') || (s.date ? TYPES[s.type] : ''); };
 function oPreview({ key }) {
   const s = find(key), l = log(key); if (!s && !l) return sheet('<h2>Session not found</h2>');
   if (!s) return sheet(`<h2 style="padding-right:50px">${esc(nm2(l.ti))}</h2><p>${nice(l.d)}</p>${summary(l)}`);
   const tm = timeOf(s), pre = key.startsWith('pre-'), dn = l?.st === 'done', n = s.type === 'gym' ? lifts(s).length : s.blocks.at(-1)?.items.length, sets = s.type === 'gym' && n ? lifts(s).reduce((t, x) => t + x.sets, 0) : 0;
   const btn = (i, t, a, v, on) => `<button class="${on ? 'acc fill' : ''}" ${act(a, v)}><i class="ci">${ic(i)}</i><span>${t}</span></button>`;
-  const tags = `<span class="pri day">${s.date ? nice(s.date, { weekday: 'long', month: 'long', day: 'numeric' }) : TYPES[s.type]}</span>${dn ? '<span class="pri dn">Completed</span>' : ''}`;
-  return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="plb">${topBar()}
-  <div class="phero"><div class="phbg">${art(s)}</div><div class="pht"><button class="link back" ${act('close')}>${ic('l')}${BACK[S.tab] || 'Back'}</button></div><div class="tags">${tags}</div><h1>${esc(s.title)}</h1><p>${esc(tm || TYPES[s.type])}</p></div>
-  <div class="acts">${s.ref ? btn('heart', fav(s.ref) ? 'Saved' : 'Save', 'fav', s.ref, fav(s.ref)) : ''}${pre ? btn('plan', 'Schedule', 'addref', s.ref) : btn('plan', 'Move', 'moveask', key) + btn('swap', 'Swap', 'swap', key) + btn('ok', dn ? 'Results' : 'Mark done', 'finish', key, dn)}</div>
+  const meta = [...(s.date ? [nice(s.date, { weekday: 'long' }), nice(s.date, { month: 'short', day: 'numeric', year: 'numeric' })] : [TYPES[s.type]]), tm].filter(Boolean).join(' • '), gear = gearOf(s);
+  return `<div class="det" role="dialog" aria-modal="true" aria-label="${esc(s.title)}"><div class="dtop"><button class="ico" ${act('close')} aria-label="Close">${ic('x')}</button><button class="ico" ${act('settings')} aria-label="Settings">${ic('tune')}</button></div><div class="plb">
+  <div class="dfull"><div class="phbg">${art(s)}</div>${dn ? '<div class="tags"><span class="pri dn">Completed</span></div>' : ''}<p>${esc(meta)}</p><h1>${esc(s.title)}</h1>${gear ? `<b>${esc(gear)}</b>` : ''}
+  <div class="acts">${s.ref ? btn('heart', fav(s.ref) ? 'Saved' : 'Save', 'fav', s.ref, fav(s.ref)) : ''}${pre ? btn('plan', 'Schedule', 'addref', s.ref) : btn('plan', 'Move', 'moveask', key) + btn('swap', 'Swap', 'swap', key) + btn('ok', dn ? 'Results' : 'Mark done', 'finish', key, dn)}</div></div>
   ${n ? `<div class="stat2">${sets ? `<div><b>${sets}</b><span>Total sets</span></div>` : ''}${n ? `<div><b>${n}</b><span>${s.type === 'fitness' ? (n === 1 ? 'Run' : 'Runs') : s.type === 'gym' ? 'Exercises' : 'Steps'}</span></div>` : ''}</div>` : s.est ? '' : '<div class="drop" style="margin-top:20px">No exercises listed for this workout</div>'}
   ${dn ? `<div class="panel stackc">${summary(l) || '<p>Completed</p>'}</div>` : ''}${s.note ? `<p class="dim" style="margin:18px 0 0">${esc(s.note)}</p>` : ''}
   ${s.blocks.filter(b => b.items.length).map(b => `<section><div class="kv sech"><h2>${esc(b.name)}</h2>${b.time ? `<span class="acc">${b.time}</span>` : ''}</div>${b.items.map(x => exRow(x)).join('')}</section>`).join('')}
