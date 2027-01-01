@@ -261,7 +261,7 @@ function drawMain() {
   m.innerHTML = `<div class="wrap"><div class="top"><button class="lock" ${act('tab', 'today')} aria-label="${APP_NAME}. Go to home">${LOGO}<b>${APP_NAME}</b></button><span class="grow"></span><button class="stk" ${act('tab', 'progress')} aria-label="${streak()} day streak. Open your results">${streak()}${ic('bolt')}</button><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>${sync === 'ok' || sync === 'wait' || sync === 'off' ? '' : `<p class="note">${syncNote()}</p>`}${({ today: vToday, plan: vPlan, program: vProgram, library: vLibrary, progress: vProgress })[S.tab]()}</div>`;
   m.scrollTop = y; for (const [q, x] of sx) if (x) $('#main ' + q).scrollLeft = x;
   const c = $('#car'); if (c) { if (cx != null) c.scrollLeft = cx; else { const i = on(today()).findIndex(s => !done(s.key)); if (i > 0) c.scrollLeft = c.children[i].offsetLeft - c.children[0].offsetLeft; } }
-  $('#nav').innerHTML = `<div class="pill">${Object.entries(TABS).map(([k, n]) => `<button ${act('tab', k)} aria-label="${n}" ${k === (S.tab === 'program' ? 'library' : S.tab) ? 'aria-current="page"' : ''}>${ic(k)}</button>`).join('')}</div>`;
+  $('#nav').innerHTML = `<div class="pill">${Object.entries(TABS).map(([k, n]) => `<button ${act('tab', k)} ${k === (S.tab === 'program' ? 'library' : S.tab) ? 'aria-current="page"' : ''}>${ic(k)}<span>${n}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- sheets ---------- */
