@@ -682,7 +682,7 @@ function lens(id, el) {
     d.data[o] = 128 - dx / l * k * 127; d.data[o + 1] = 128 - dy / l * k * 127; d.data[o + 2] = 128; d.data[o + 3] = 255;
   }
   x.putImageData(d, 0, 0);
-  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="56" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="45" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 }
 function glass() {
   // Only Chromium browsers can bend a backdrop; Safari and Firefox keep the blur, rim light and stroke from the stylesheet.
