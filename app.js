@@ -13,7 +13,7 @@ const monday = s => plus(s, -dow(s));
 const nice = (s, o = { weekday: 'short', month: 'short', day: 'numeric' }) => pd(s).toLocaleDateString('en-US', o);
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
-const P = { program: 'M5 4h14v16H5zM9 9h6M9 13h6', x: 'M6 6l12 12M18 6L6 18', ok: 'M5 13l5 5L20 7', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', dots: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', bench: 'M12 4v11M7 10l5 5 5-5M5 20h14', skip: 'M5 5l9 7-9 7zM18 5v14' };
+const P = { tune: 'M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0', program: 'M5 4h14v16H5zM9 9h6M9 13h6', x: 'M6 6l12 12M18 6L6 18', ok: 'M5 13l5 5L20 7', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', dots: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', bench: 'M12 4v11M7 10l5 5 5-5M5 20h14', skip: 'M5 5l9 7-9 7zM18 5v14' };
 // solid icons supplied by the owner; a saved heart fills in its outline
 const SOLID = {
   today: 'M12.66 2.25c-.38-.33-.94-.33-1.32 0l-8 7A.98.98 0 0 0 3 10v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V10a.98.98 0 0 0-.34-.75zM19 20H5v-9.55l7-6.12 7 6.12z',
@@ -209,9 +209,11 @@ function vPlan() {
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
   const tags = `<span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}`;
-  const info = `<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days'}</p><div class="row">${p ? `<button class="btn alt" ${act('end')} aria-label="End program">End</button>` : ''}<button class="btn grow" ${act('live')}>${p ? 'Change start date' : 'Start'}</button></div>`;
-  return open ? `<div class="card">${bg('off')}<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button><div class="cardt">${tags}</div><div class="cardb"><h2>Off season</h2>${info}</div></div>`
-    : `<div class="phbg">${bgw('off')}</div><div class="phero"><div class="row">${tags}</div><h1>Off season</h1>${info}</div>`;
+  const dates = `<p>${p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days'}</p>`;
+  // a running program keeps its two options behind one settings button; otherwise the button is Start
+  const foot = h => p ? `<div class="pset"><div class="stackc" style="gap:8px">${h}${dates}</div><button class="ico dark" ${act('progset')} aria-label="Program settings">${ic('tune')}</button></div>` : `${h}${dates}<div class="row"><button class="btn grow" ${act('live')}>Start</button></div>`;
+  return open ? `<div class="card">${bg('off')}<button class="hit" ${act('tab', 'program')} aria-label="Open Off season"></button><div class="cardt">${tags}</div><div class="cardb">${foot('<h2>Off season</h2>')}</div></div>`
+    : `<div class="phbg">${bgw('off')}</div><div class="phero"><div class="row">${tags}</div>${foot('<h1>Off season</h1>')}</div>`;
 }
 const inCard = () => `<div class="card soon">${bg('in')}<div class="cardt"><span class="pri day">Coming soon</span></div><div class="cardb"><h2>In season</h2><p>This program will show up here when it is ready.</p><div class="row"><button class="btn alt grow" disabled>Coming soon</button></div></div></div>`;
 function vProgram() {
@@ -485,7 +487,8 @@ function tickAll() {
 setInterval(tickAll, 200);
 
 /* ---------- drawing and events ---------- */
-const OV = { preview: oPreview, menu: oMenu, move: oMove, swap: oSwap, live: oLive, form: oForm, settings: oSettings, ask: oAsk, play: oPlay };
+const oProgset = () => sheet(`<h2 style="padding-right:50px">Off season</h2><div>${mi('plan', 'Change start date', 'live')}${mi('x', 'End program', 'end')}</div>`);
+const OV = { progset: oProgset, preview: oPreview, menu: oMenu, move: oMove, swap: oSwap, live: oLive, form: oForm, settings: oSettings, ask: oAsk, play: oPlay };
 OV.photo = oPhoto; OV.crop = oCrop;
 
 /* ---------- profile photo: upload, crop and zoom ---------- */
@@ -576,6 +579,7 @@ const A = {
   },
   allwt: () => { put('set', { ...cfg(), allw: !cfg().allw }); draw(); }, photo: () => show({ t: 'photo', back: S.ov }), soundt: () => { put('set', { ...cfg(), sound: !cfg().sound }); draw(); }, unit: v => { put('set', { ...cfg(), unit: v }); draw(); }, sound: v => { put('set', { ...cfg(), sound: v === 'on' }); draw(); },
   restday: v => { put('set', { ...cfg(), rest: +v }); draw(); },
+  progset: () => show({ t: 'progset' }),
   live: () => show({ t: 'live', date: prog()?.start || nextMon() }), lvset: v => { S.ov.date = v; drawOv(); },
   golive: () => { const p = prog(), d = S.ov.date; put('prog', { id: p?.id || 'r' + Date.now().toString(36), start: d, on: true }); S.ov = null; S.tab = 'today'; S.day = today() >= d ? today() : d; draw(); toast(`Off season is live from ${nice(d)}`); },
   end: () => show({ t: 'ask', q: 'End this program?', b: 'It leaves your schedule. Sessions you finished stay in Progress, and you can set it live again with a new date.', btns: [['End program', 'endok', ''], ['Keep going', 'close', '']] }),
