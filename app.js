@@ -670,6 +670,31 @@ let lastDay = today(); setInterval(() => { if (today() !== lastDay) { if (S.day 
 const route = () => { const h = location.hash.slice(1); if ((TABS[h] || h === 'program' || h === 'progress') && h !== S.tab) { S.tab = h; drawMain(); } };
 addEventListener('hashchange', route);
 window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
-const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); Promise.resolve().then(connect).catch(() => { }).finally(() => window.appFace()); };
+/* ---------- bottom nav glass ---------- */
+// Draws a lens map the size of the element: flat in the middle, bending the page behind it near the rim.
+function lens(id, el) {
+  const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return '';
+  const c = document.createElement('canvas'), x = c.getContext('2d'), r = h / 2, rim = 20; c.width = w; c.height = h;
+  const d = x.createImageData(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const px = i + .5, py = j + .5, dx = px - Math.min(Math.max(px, r), w - r), dy = py - r, l = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, Math.max(0, 1 - (r - l) / rim)) ** 2, o = (j * w + i) * 4;
+    d.data[o] = 128 - dx / l * k * 127; d.data[o + 1] = 128 - dy / l * k * 127; d.data[o + 2] = 128; d.data[o + 3] = 255;
+  }
+  x.putImageData(d, 0, 0);
+  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="56" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+}
+function glass() {
+  // Only Chromium browsers can bend a backdrop; Safari and Firefox keep the blur, rim light and stroke from the stylesheet.
+  if (!navigator.userAgentData) return;
+  const p = $('.pill'), f = $('#fab'); if (!p || !f) return;
+  let s = $('#lens'); if (!s) { document.body.insertAdjacentHTML('beforeend', '<svg id="lens" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>'); s = $('#lens'); }
+  s.innerHTML = lens('lp', p) + lens('lf', f);
+  $('#nav').style.cssText = '--bend:url(#lp);--gb:5px'; f.style.cssText = '--bend:url(#lf);--gb:5px';
+}
+$('#main').addEventListener('scroll', e => { if (!STILL()) $('#app').style.setProperty('--ga', 315 + e.target.scrollTop * .3 + 'deg'); }, { passive: true });
+addEventListener('resize', glass);
+
+const boot = d => { if (d?.S) Object.assign(S, d.S); route(); draw(); glass(); Promise.resolve().then(connect).catch(() => { }).finally(() => window.appFace()); };
 window.claude?.hot?.ready ? claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
