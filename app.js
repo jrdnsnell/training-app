@@ -214,10 +214,33 @@ const TIOF = { skill: 'ball', recovery: 'snooze', gym: 'dumbbell', fitness: 'run
 const tico = s => { const i = TI[TIOF[s.type]]; return i ? `<svg class="ti" viewBox="${i[0]}" aria-hidden="true">${i[1]}</svg>` : ''; };
 const thumb = s => `<span class="th">${art(s, 1)}${tico(s)}</span>`;
 const prow = (s, lead) => { const dn = done(s.key), m = [lead, s.at && clockT(s.at), s.time !== 'Any time' && s.time].filter(Boolean); return `<div class="prow ${dn ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', s.key)} aria-label="Open ${esc(s.title)}${dn ? ', completed' : ''}"></button><div class="grow">${m.length ? `<small class="${lead ? 'ld' : ''}">${esc(m.join(' • '))}</small>` : ''}<b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div><button class="ico" ${act('menu', s.key)} aria-label="Options for ${esc(s.title)}">${ic('dots')}</button></div>`; };
+const planRow = d => dayRow(d, on(d).map(s => prow(s)).join('') || `<button class="drop" ${act('formon', d)}>Nothing planned. Tap to add.</button>`);
+// nearest day inside the active program, so a scheduled program opens on week 1 and a finished one on week 6
+const inProg = d => { const p = prog(); if (!p) return d; const end = plus(p.start, 41); return d < p.start ? p.start : d > end ? end : d; };
+// the program's own workouts, wherever they were moved to. Removed ones, recovery hidden by another workout and sessions the user added don't count.
+function progStats(p) {
+  const mv = Object.fromEntries(all('mv_')), days = {}; let n = 0, dn = 0;
+  for (let i = 0; i < 42; i++) for (const s of planDay(Math.floor(i / 7), i % 7)) {
+    const key = progKey(p, s.ref), to = mv[key]?.to; if (to === 'bench') continue;
+    const d = to || plus(p.start, i); if (!(days[d] ||= on(d)).some(x => x.key === key)) continue;
+    n++; if (done(key)) dn++;
+  }
+  return { n, dn, pct: !dn ? 0 : dn === n ? 100 : Math.min(99, Math.max(1, Math.round(dn / n * 100))) };
+}
+const gauge = ({ n, dn, pct }) => { const arc = 'M10 100a90 90 0 0 1 180 0'; return `<div class="gauge" role="img" aria-label="${pct}% complete, ${dn} of ${n} workouts done"><svg viewBox="0 0 200 110" aria-hidden="true"><path d="${arc}"/>${pct ? `<path class="on" d="${arc}" pathlength="100" stroke-dasharray="${pct} 200"/>` : ''}</svg><div><b>${pct}%</b><span>Complete</span></div></div>`; };
+const progTags = p => `<span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > plus(p.start, 41) ? 'Finished' : 'Live now'}</span>` : ''}`;
+// Plan: the active program's dashboard. S.cal shows the plain calendar week instead, for a day outside the program.
 function vPlan() {
+  const p = prog(); if (!p || S.cal) return vWeek();
+  const w = wkOf(inProg(S.day)), cur = wkOf(today()), day = d => nice(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return `<div class="narrow"><div class="phero pdash"><div class="phbg">${bgw('off')}</div><div class="pht"><div class="tags">${progTags(p)}</div>${progSet()}</div>${gauge(progStats(p))}<h1>Off season</h1><dl><div><dt>Start</dt><dd>${day(p.start)}</dd></div><div><dt>End</dt><dd>${day(plus(p.start, 41))}</dd></div></dl></div>
+  <div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('day', k === cur ? today() : plus(p.start, k * 7))} aria-pressed="${k === w}">Week ${k + 1}${k === cur ? ' (now)' : ''}</button>`).join('')}</div>
+  ${DAY.map((n, k) => planRow(plus(p.start, w * 7 + k))).join('')}</div>`;
+}
+function vWeek() {
   const mon = monday(S.day), t = today(), wk = wkOf(S.day), p = prog();
-  return `<div class="narrow"><div class="row"><h1 class="grow">Weekly plan</h1>${wk >= 0 ? `<span class="tag">Week ${wk + 1} of 6</span>` : ''}</div>${weekNav(mon, t)}
-  ${DAY.map((n, k) => { const d = plus(mon, k); return dayRow(d, on(d).map(s => prow(s)).join('') || `<button class="drop" ${act('formon', d)}>Nothing planned. Tap to add.</button>`); }).join('')}</div>`;
+  return `<div class="narrow">${p ? `<button class="link back" ${act('tab', 'plan')}>${ic('l')}Off season</button>` : ''}<div class="row"><h1 class="grow">Weekly plan</h1>${wk >= 0 ? `<span class="tag">Week ${wk + 1} of 6</span>` : ''}</div>${weekNav(mon, t)}
+  ${DAY.map((n, k) => planRow(plus(mon, k))).join('')}</div>`;
 }
 // Library card for any program: labels sit above the title; a running program gets its settings button top right
 const progCard = ({ art, open, tags, title, text, foot = '', live, cls = '' }) => `<div class="card ${cls}">${bg(art)}${open ? `<button class="hit" ${act('tab', open)} aria-label="Open ${title}"></button>` : ''}<div class="cardt"><span class="grow"></span>${live ? progSet() : ''}</div><div class="cardb"><div class="tags">${tags}</div><h2>${title}</h2><p>${text}</p>${foot}</div></div>`;
@@ -225,7 +248,7 @@ const progSet = () => `<button class="ico dark" ${act('progset')} aria-label="Pr
 // open = the card in the Library. Without it, the header of the program page: full width, rounded at the top, fading into the page.
 function offCard(open) {
   const p = prog(), end = p && plus(p.start, 41);
-  const tags = `<span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > end ? 'Finished' : 'Live now'}</span>` : ''}`;
+  const tags = progTags(p);
   const text = p ? `${nice(p.start)} to ${nice(end, { month: 'short', day: 'numeric', year: 'numeric' })}` : '16 gym sessions • 15 run days';
   const foot = p ? '' : `<div class="row"><button class="btn grow" ${act('live')}>Start</button></div>`;
   if (open) return progCard({ art: 'off', open: 'program', tags, title: 'Off season', text, foot, live: !!p });
@@ -278,6 +301,7 @@ function drawMain() {
 
   m.innerHTML = `<div class="wrap">${topBar()}${sync === 'ok' || sync === 'wait' || sync === 'off' ? '' : `<p class="note">${syncNote()}</p>`}${({ today: vToday, plan: vPlan, program: vProgram, library: vLibrary, progress: vProgress })[S.tab]()}</div>`;
   m.scrollTop = y; for (const [q, x] of sx) if (x) $('#main ' + q).scrollLeft = x;
+  const wc = S.tab === 'plan' && $('#main .chips [aria-pressed=true]'); if (wc) { const b = wc.parentNode, x = wc.offsetLeft - b.offsetLeft; if (x < b.scrollLeft || x + wc.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = x - (b.clientWidth - wc.offsetWidth) / 2; }
   const c = $('#car'); if (c) { if (cx != null) c.scrollLeft = cx; else { const i = on(today()).findIndex(s => !done(s.key)); if (i > 0) c.scrollLeft = c.children[i].offsetLeft - c.children[0].offsetLeft; } }
   $('#nav').innerHTML = `<div class="pill">${Object.entries(TABS).map(([k, n]) => `<button ${act('tab', k)} ${k === (S.tab === 'program' ? 'library' : S.tab) ? 'aria-current="page"' : ''}>${ic(k)}<span>${n}</span></button>`).join('')}</div>`;
 }
@@ -585,19 +609,21 @@ function drawOv() {
 const draw = () => { drawMain(); drawOv(); };
 const show = o => { S.ov = o; drawOv(); };
 const item = id => itemsOf(find(S.ov.key)).find(p => p.id === id);
-function newForm(d = {}) { return { type: 'team', title: 'Team training', date: S.tab === 'plan' ? S.day : today(), time: '', every: '', until: '', note: '', ref: '', ...d }; }
+function newForm(d = {}) { return { type: 'team', title: 'Team training', date: S.tab === 'plan' ? (S.cal ? S.day : inProg(S.day)) : today(), time: '', every: '', until: '', note: '', ref: '', ...d }; }
 function openPlay(key) { const s = find(key); if (!s) return; ensure(s); if (!C?.on) C = null; show({ t: 'play', key }); }
+// point the Plan page at a day: in the program's dashboard when it falls inside, otherwise in its calendar week
+const seeDay = d => { S.day = d; S.cal = inProg(d) !== d; };
 const A = {
   cropsave: () => cropSave(),
-  tab: v => { S.tab = v; if (v === 'program' && prog()) S.wk = Math.min(5, Math.max(0, Math.floor(diff(today(), prog().start) / 7))); try { history.replaceState(null, '', '#' + v); } catch { } drawMain(); },
+  tab: v => { S.tab = v; S.cal = 0; if (v === 'plan' && prog()) S.day = inProg(today()); if (v === 'program' && prog()) S.wk = Math.min(5, Math.max(0, Math.floor(diff(today(), prog().start) / 7))); try { history.replaceState(null, '', '#' + v); } catch { } drawMain(); },
   day: v => { S.day = v; drawMain(); }, wk: v => { S.wk = +v; drawMain(); }, lib: v => { S.lib = v; drawMain(); },
-  goday: v => { S.day = v; A.tab('plan'); $('#d-' + v)?.scrollIntoView({ block: 'start' }); }, formon: v => { S.day = v; menu(true, v); }, favs: () => { S.lib = 'favs'; A.tab('library'); },
+  goday: v => { A.tab('plan'); seeDay(v); drawMain(); $('#d-' + v)?.scrollIntoView({ block: 'start' }); }, formon: v => { S.day = v; menu(true, v); }, favs: () => { S.lib = 'favs'; A.tab('library'); },
   car: v => { const c = $('#car'); c.scrollBy({ left: v * (c.children[0].offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   fav: v => { const was = fav(v); was ? drop('fav_' + v) : put('fav_' + v, { on: 1 }); draw(); toast(was ? 'Removed from favorites' : 'Saved to favorites'); },
   menu: v => show({ t: 'menu', key: v }), moveask: v => show({ t: 'move', key: v, date: find(v).date }), swap: v => show({ t: 'swap', key: v, src: 'lib' }), swsrc: v => { S.ov.src = v; drawOv(); },
   bench: v => { const s = find(v); put('mv_' + v, { to: 'bench', from: s.date }); S.ov = null; draw(); toast('Removed from your plan'); },
   swgo: v => { const key = S.ov.key, s = find(key), x = tpl(v); if (s.add) { const a = G('add_' + s.add); a.every ? put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }) : drop('add_' + s.add); } else put('mv_' + key, { to: 'bench', from: s.date }); put('add_x' + Date.now().toString(36), { type: x.type, title: x.title, ref: v, date: s.date, time: '', note: '' }); S.ov = null; draw(); toast(`${x.title} swapped in`); },
-  movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; S.day = d; draw(); toast('Moved to ' + nice(d)); },
+  movego: v => { const d = S.ov.date, s = find(v); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('Pick a date'); if (s.add) { const a = G('add_' + s.add); if (a.every) { put('add_' + s.add, { ...a, ex: [...(a.ex || []), s.date] }); put('add_x' + Date.now().toString(36), { ...a, every: '', until: '', ex: [], date: d }); } else { const l = log(v); put('add_' + s.add, { ...a, date: d }); if (l && d !== s.date) { put('log_a-' + s.add + '-' + d, { ...l, d }); drop('log_' + v); } } } else { put('mv_' + v, { to: d }); if (log(v)) edit(v, x => { x.d = d; }); } S.ov = null; seeDay(d); draw(); toast('Moved to ' + nice(d)); },
   open: v => show({ t: 'preview', key: v }), close: () => { closePk(); if (S.ov?.back) return show(S.ov.back); if (S.ov?.t === 'play') { T = null; C = null; try { lock?.release(); } catch { } } S.ov = null; draw(); },
   settings: () => show({ t: 'settings', back: S.ov }),
   logout: () => window.tmLogout?.(),
@@ -631,7 +657,7 @@ const A = {
   now: v => { const s = tpl(v), id = 'x' + Date.now().toString(36); put('add_' + id, { type: s.type, title: s.title, ref: v, date: today(), time: '', note: '' }); awake(); openPlay(`a-${id}-${today()}`); drawMain(); },
   noface: () => { drop('me'); S.ov = S.ov?.back || null; draw(); },
   tabx: v => { S.ov = null; drawOv(); A.tab(v); },
-  fsave: () => { const { f, id } = S.ov; if (!f.title.trim()) return toast('Give it a name'); if (!/^\d{4}-\d\d-\d\d$/.test(f.date)) return toast('Pick a date'); const old = id && G('add_' + id); put('add_' + (id || 'x' + Date.now().toString(36)), { ...f, title: f.title.trim(), ex: old?.ex || [] }); S.ov = null; S.day = f.date; S.tab = f.date === today() ? 'today' : 'plan'; draw(); toast(id ? 'Saved' : 'Added to your schedule'); },
+  fsave: () => { const { f, id } = S.ov; if (!f.title.trim()) return toast('Give it a name'); if (!/^\d{4}-\d\d-\d\d$/.test(f.date)) return toast('Pick a date'); const old = id && G('add_' + id); put('add_' + (id || 'x' + Date.now().toString(36)), { ...f, title: f.title.trim(), ex: old?.ex || [] }); S.ov = null; seeDay(f.date); S.tab = f.date === today() ? 'today' : 'plan'; draw(); toast(id ? 'Saved' : 'Added to your schedule'); },
   rm: v => { const s = find(v), a = G('add_' + s.add); show({ t: 'ask', q: `Remove ${s.title}?`, b: a.every ? 'This session repeats every week.' : 'It leaves your schedule.', btns: a.every ? [['Only this day', 'rm1', v], ['Every week', 'rmall', s.add]] : [['Remove', 'rmall', s.add], ['Keep it', 'close', '']] }); },
   rm1: v => { const id = v.slice(2, -11), a = G('add_' + id); put('add_' + id, { ...a, ex: [...(a.ex || []), v.slice(-10)] }); S.ov = null; draw(); }, rmall: v => { drop('add_' + v); S.ov = null; draw(); toast('Removed'); },
   clear: v => show({ t: 'ask', q: 'Clear this log?', b: 'The sets, times and notes you saved for this session are deleted.', btns: [['Clear log', 'clearok', v], ['Keep it', 'open', v]] }), clearok: v => { drop('log_' + v); S.ov = null; draw(); },
