@@ -227,14 +227,14 @@ function progStats(p) {
   }
   return { n, dn, pct: !dn ? 0 : dn === n ? 100 : Math.min(99, Math.max(1, Math.round(dn / n * 100))) };
 }
-const gauge = ({ n, dn, pct }) => { const arc = 'M10 100a90 90 0 0 1 180 0'; return `<div class="gauge" role="img" aria-label="${pct}% complete, ${dn} of ${n} workouts done"><svg viewBox="0 0 200 110" aria-hidden="true"><path d="${arc}"/>${pct ? `<path class="on" d="${arc}" pathlength="100" stroke-dasharray="${pct} 200"/>` : ''}</svg><div><b>${pct}%</b><span>Complete</span></div></div>`; };
+const gauge = ({ n, dn, pct }) => { const arc = 'M10 100a90 90 0 0 1 180 0'; return `<div class="gauge" role="img" aria-label="${pct}% complete, ${dn} of ${n} workouts done" style="--fade:${Math.min(70, pct * 1.8 * .7).toFixed(1)}deg"><i class="garc"></i><i class="garc rim"></i><svg viewBox="0 0 200 110" aria-hidden="true">${pct ? `<path d="${arc}" pathlength="100" stroke-dasharray="${pct} 200"/>` : ''}</svg><div><b>${pct}%</b><span>Complete</span></div></div>`; };
 const progTags = p => `<span class="pri day">6 weeks</span>${p ? `<span class="pri dn">${today() < p.start ? 'Scheduled' : today() > plus(p.start, 41) ? 'Finished' : 'Live now'}</span>` : ''}`;
 // Plan: the active program's dashboard. S.cal shows the plain calendar week instead, for a day outside the program.
 function vPlan() {
   const p = prog(); if (!p || S.cal) return vWeek();
   const w = wkOf(inProg(S.day)), cur = wkOf(today()), day = d => nice(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   return `<div class="narrow"><div class="phero pdash"><div class="phbg">${bgw('off')}</div><div class="pht"><div class="tags">${progTags(p)}</div>${progSet()}</div>${gauge(progStats(p))}<h1>Off season</h1><dl><div><dt>Start</dt><dd>${day(p.start)}</dd></div><div><dt>End</dt><dd>${day(plus(p.start, 41))}</dd></div></dl></div>
-  <div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('day', k === cur ? today() : plus(p.start, k * 7))} aria-pressed="${k === w}">Week ${k + 1}${k === cur ? ' (now)' : ''}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('day', k === cur ? today() : plus(p.start, k * 7))} aria-pressed="${k === w}">Week ${k + 1}</button>`).join('')}</div>
   ${DAY.map((n, k) => planRow(plus(p.start, w * 7 + k))).join('')}</div>`;
 }
 function vWeek() {
@@ -256,8 +256,8 @@ function offCard(open) {
 }
 const inCard = () => progCard({ art: 'in', cls: 'soon', tags: '<span class="pri day">Coming soon</span>', title: 'In season', text: 'This program will show up here when it is ready.', foot: '<div class="row"><button class="btn alt grow" disabled>Coming soon</button></div>' });
 function vProgram() {
-  const p = prog(), w = S.wk, cur = p ? Math.floor(diff(today(), p.start) / 7) : -1;
-  return `<div class="narrow">${offCard()}<div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('wk', k)} aria-pressed="${k === w}">Week ${k + 1}${k === cur ? ' (now)' : ''}</button>`).join('')}</div>
+  const p = prog(), w = S.wk;
+  return `<div class="narrow">${offCard()}<div class="chips" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('wk', k)} aria-pressed="${k === w}">Week ${k + 1}</button>`).join('')}</div>
   
   ${DAY.map((n, d) => { const date = p && plus(p.start, w * 7 + d); return `<div class="pday ${date === today() ? 'now' : ''}"><div class="pd"><span>${p ? DAY[dow(date)] : n}</span>${p ? dayMark(date, 1) : ''}</div><div class="stackc" style="gap:8px">${planDay(w, d).map(s => { const k = p ? progKey(p, s.ref) : 'pre-' + s.ref, mv = G('mv_' + k); return `<div class="prow ${p && done(k) ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', k)} aria-label="Open ${esc(s.title)}${p && done(k) ? ', completed' : ''}"></button><div class="grow"><small>${esc([s.time, mv && (mv.to === 'bench' ? 'Removed' : 'Moved to ' + nice(mv.to))].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div></div>`; }).join('')}</div></div>`; }).join('')}</div>`;
 }
