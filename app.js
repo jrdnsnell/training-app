@@ -215,6 +215,8 @@ const tico = s => { const i = TI[TIOF[s.type]]; return i ? `<svg class="ti" view
 const thumb = s => `<span class="th">${art(s, 1)}${tico(s)}</span>`;
 const prow = (s, lead) => { const dn = done(s.key), m = [lead, s.at && clockT(s.at), s.time !== 'Any time' && s.time].filter(Boolean); return `<div class="prow ${dn ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', s.key)} aria-label="Open ${esc(s.title)}${dn ? ', completed' : ''}"></button><div class="grow">${m.length ? `<small class="${lead ? 'ld' : ''}">${esc(m.join(' • '))}</small>` : ''}<b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div><button class="ico" ${act('menu', s.key)} aria-label="Options for ${esc(s.title)}">${ic('dots')}</button></div>`; };
 const planRow = d => dayRow(d, on(d).map(s => prow(s)).join('') || `<button class="drop" ${act('formon', d)}>Nothing planned. Tap to add.</button>`);
+const planDays = w => DAY.map((n, k) => planRow(plus(prog().start, w * 7 + k))).join('');
+const weekPane = rows => `<div class="wkv"><div class="wkp">${rows}</div></div>`;
 // nearest day inside the active program, so a scheduled program opens on week 1 and a finished one on week 6
 const inProg = d => { const p = prog(); if (!p) return d; const end = plus(p.start, 41); return d < p.start ? p.start : d > end ? end : d; };
 // the program's own workouts, wherever they were moved to. Removed ones, recovery hidden by another workout and sessions the user added don't count.
@@ -235,7 +237,7 @@ function vPlan() {
   const w = wkOf(inProg(S.day)), cur = wkOf(today()), day = d => nice(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   return `<div class="narrow"><div class="phero pdash"><div class="phbg">${bgw('off')}</div><div class="pht"><div class="tags">${progTags(p)}</div>${progSet()}</div>${gauge(progStats(p))}<h1>Off season</h1><dl><div><dt>Start</dt><dd>${day(p.start)}</dd></div><div><dt>End</dt><dd>${day(plus(p.start, 41))}</dd></div></dl></div>
   <div class="chips wks" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('day', k === cur ? today() : plus(p.start, k * 7))} aria-pressed="${k === w}">Week ${k + 1}</button>`).join('')}</div>
-  ${DAY.map((n, k) => planRow(plus(p.start, w * 7 + k))).join('')}</div>`;
+  ${weekPane(planDays(w))}</div>`;
 }
 function vWeek() {
   const mon = monday(S.day), t = today(), wk = wkOf(S.day), p = prog();
@@ -255,11 +257,12 @@ function offCard(open) {
   return `<div class="phero"><div class="phbg">${bgw('off')}</div><div class="pht"><button class="link back" ${act('tab', 'library')}>${ic('l')}Library</button>${p ? progSet() : ''}</div><div class="tags">${tags}</div><h1>Off season</h1><p>${text}</p>${foot}</div>`;
 }
 const inCard = () => progCard({ art: 'in', cls: 'soon', tags: '<span class="pri day">Coming soon</span>', title: 'In season', text: 'This program will show up here when it is ready.', foot: '<div class="row"><button class="btn alt grow" disabled>Coming soon</button></div>' });
+const progDays = w => { const p = prog(); return DAY.map((n, d) => { const date = p && plus(p.start, w * 7 + d); return `<div class="pday ${date === today() ? 'now' : ''}"><div class="pd"><span>${p ? DAY[dow(date)] : n}</span>${p ? dayMark(date, 1) : ''}</div><div class="stackc" style="gap:8px">${planDay(w, d).map(s => { const k = p ? progKey(p, s.ref) : 'pre-' + s.ref, mv = G('mv_' + k); return `<div class="prow ${p && done(k) ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', k)} aria-label="Open ${esc(s.title)}${p && done(k) ? ', completed' : ''}"></button><div class="grow"><small>${esc([s.time, mv && (mv.to === 'bench' ? 'Removed' : 'Moved to ' + nice(mv.to))].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div></div>`; }).join('')}</div></div>`; }).join(''); };
 function vProgram() {
   const p = prog(), w = S.wk;
   return `<div class="narrow">${offCard()}<div class="chips wks" role="group" aria-label="Week">${[...Array(WEEKS).keys()].map(k => `<button ${act('wk', k)} aria-pressed="${k === w}">Week ${k + 1}</button>`).join('')}</div>
   
-  ${DAY.map((n, d) => { const date = p && plus(p.start, w * 7 + d); return `<div class="pday ${date === today() ? 'now' : ''}"><div class="pd"><span>${p ? DAY[dow(date)] : n}</span>${p ? dayMark(date, 1) : ''}</div><div class="stackc" style="gap:8px">${planDay(w, d).map(s => { const k = p ? progKey(p, s.ref) : 'pre-' + s.ref, mv = G('mv_' + k); return `<div class="prow ${p && done(k) ? 'fin' : ''}">${thumb(s)}<button class="hit" ${act('open', k)} aria-label="Open ${esc(s.title)}${p && done(k) ? ', completed' : ''}"></button><div class="grow"><small>${esc([s.time, mv && (mv.to === 'bench' ? 'Removed' : 'Moved to ' + nice(mv.to))].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc([TYPES[s.type], count(s)].filter(Boolean).join(' • '))}</small></div></div>`; }).join('')}</div></div>`; }).join('')}</div>`;
+  ${weekPane(progDays(w))}</div>`;
 }
 const lrow = (ref, s, a = 'open', v = 'pre-' + ref) => `<div class="prow">${thumb(s)}<button class="hit" ${act(a, v)} aria-label="${esc(s.title)}"></button><div class="grow"><small>${esc([TYPES[s.type], s.time].filter(Boolean).join(' • '))}</small><b class="wt">${esc(s.title)}</b><small>${esc(count(s))}</small></div><button class="ico ${fav(ref) ? 'acc fill' : ''}" ${act('fav', ref)} aria-pressed="${fav(ref)}" aria-label="Favorite ${esc(s.title)}">${ic('heart')}</button></div>`;
 const favList = () => all('fav_').map(([r]) => [r, tpl(r)]).filter(x => x[1]);
@@ -298,12 +301,31 @@ async function setFace(file) {
 const topBar = () => `<div class="top"><button class="lock" ${act('tabx', 'today')} aria-label="${APP_NAME}. Go to home">${LOGO}<b>${APP_NAME}</b></button><span class="grow"></span><button class="stk" ${act('tabx', 'progress')} aria-label="${streak()} day streak. Open your results">${streak()}${ic('bolt')}</button><button class="avb" ${act('settings')} aria-label="Profile and settings">${avatar()}</button></div>`;
 function drawMain() {
   const m = $('#main'), y = m.dataset.t === S.tab ? m.scrollTop : 0, cx = $('#car')?.scrollLeft, sx = m.dataset.t === S.tab ? ['#pc', '.chips'].map(q => [q, $('#main ' + q)?.scrollLeft]) : []; m.dataset.t = S.tab;
+  const hero = $('#main .phbg');
 
   m.innerHTML = `<div class="wrap">${topBar()}${sync === 'ok' || sync === 'wait' || sync === 'off' ? '' : `<p class="note">${syncNote()}</p>`}${({ today: vToday, plan: vPlan, program: vProgram, library: vLibrary, progress: vProgress })[S.tab]()}</div>`;
+  const hero2 = $('#main .phbg'); if (hero && hero2?.innerHTML === hero.innerHTML) hero2.replaceWith(hero); // same cover: keep the loaded one, a new one would flash
   m.scrollTop = y; for (const [q, x] of sx) if (x) $('#main ' + q).scrollLeft = x;
   const wc = S.tab === 'plan' && $('#main .chips [aria-pressed=true]'); if (wc) { const b = wc.parentNode, x = wc.offsetLeft - b.offsetLeft; if (x < b.scrollLeft || x + wc.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = x - (b.clientWidth - wc.offsetWidth) / 2; }
   const c = $('#car'); if (c) { if (cx != null) c.scrollLeft = cx; else { const i = on(today()).findIndex(s => !done(s.key)); if (i > 0) c.scrollLeft = c.children[i].offsetLeft - c.children[0].offsetLeft; } }
   $('#nav').innerHTML = `<div class="pill">${Object.entries(TABS).map(([k, n]) => `<button ${act('tab', k)} ${k === (S.tab === 'program' ? 'library' : S.tab) ? 'aria-current="page"' : ''}>${ic(k)}<span>${n}</span></button>`).join('')}</div>`;
+}
+
+// Week tabs swap only the list of days, so the header stays put: the old week slides out while the new one slides in from the side it sits on.
+function slideWeek(w, rows) {
+  const v = $('#main .wkv'), tabs = [...document.querySelectorAll('#main .wks button')], from = tabs.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+  if (!v || from < 0) return drawMain();
+  if (w === from) return;
+  tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === w));
+  const t = tabs[w], bar = t.parentNode;
+  bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: STILL() ? 'auto' : 'smooth' });
+  while (v.children.length > 1) v.firstChild.remove(); // a slide still running: drop the week that was leaving
+  const old = v.firstChild, nw = document.createElement('div'); nw.className = 'wkp'; nw.innerHTML = rows; old.getAnimations().forEach(a => a.cancel());
+  if (STILL()) return old.replaceWith(nw);
+  v.style.minHeight = old.offsetHeight + 'px'; old.classList.add('out'); old.inert = true; v.append(nw);
+  const side = d => `translateX(calc(${d * 100}% + ${d * 32}px))`, d = w > from ? 1 : -1, o = { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  old.animate([{ transform: 'none' }, { transform: side(-d) }], { ...o, fill: 'forwards' });
+  nw.animate([{ transform: side(d) }, { transform: 'none' }], o).onfinish = () => { old.remove(); v.style.minHeight = ''; };
 }
 
 /* ---------- sheets ---------- */
@@ -616,7 +638,7 @@ const seeDay = d => { S.day = d; S.cal = inProg(d) !== d; };
 const A = {
   cropsave: () => cropSave(),
   tab: v => { S.tab = v; S.cal = 0; if (v === 'plan' && prog()) S.day = inProg(today()); if (v === 'program' && prog()) S.wk = Math.min(5, Math.max(0, Math.floor(diff(today(), prog().start) / 7))); try { history.replaceState(null, '', '#' + v); } catch { } drawMain(); },
-  day: v => { S.day = v; drawMain(); }, wk: v => { S.wk = +v; drawMain(); }, lib: v => { S.lib = v; drawMain(); },
+  day: v => { S.day = v; if (S.tab === 'plan' && prog() && !S.cal) { const w = wkOf(v); slideWeek(w, planDays(w)); } else drawMain(); }, wk: v => { S.wk = +v; slideWeek(S.wk, progDays(S.wk)); }, lib: v => { S.lib = v; drawMain(); },
   goday: v => { A.tab('plan'); seeDay(v); drawMain(); $('#d-' + v)?.scrollIntoView({ block: 'start' }); }, formon: v => { S.day = v; menu(true, v); }, favs: () => { S.lib = 'favs'; A.tab('library'); },
   car: v => { const c = $('#car'); c.scrollBy({ left: v * (c.children[0].offsetWidth + 14), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   fav: v => { const was = fav(v); was ? drop('fav_' + v) : put('fav_' + v, { on: 1 }); draw(); toast(was ? 'Removed from favorites' : 'Saved to favorites'); },
