@@ -316,14 +316,17 @@ function slideWeek(w, rows) {
   const v = $('#main .wkv'), tabs = [...document.querySelectorAll('#main .wks button')], from = tabs.findIndex(b => b.getAttribute('aria-pressed') === 'true');
   if (!v || from < 0) return drawMain();
   if (w === from) return;
-  tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === w));
-  const t = tabs[w], bar = t.parentNode;
-  bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: STILL() ? 'auto' : 'smooth' });
+  const t = tabs[w], bar = t.parentNode, o = { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' }, x0 = t.getBoundingClientRect().left;
+  tabs.forEach((b, i) => { b.setAttribute('aria-pressed', i === w); b.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()); });
+  // the row jumps to its new place, then the tabs glide there on the same clock and easing as the weeks below (a browser smooth scroll has its own speed)
+  bar.scrollLeft = t.offsetLeft - bar.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
+  const dx = x0 - t.getBoundingClientRect().left;
+  if (dx && !STILL()) tabs.forEach(b => b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], o));
   while (v.children.length > 1) v.firstChild.remove(); // a slide still running: drop the week that was leaving
   const old = v.firstChild, nw = document.createElement('div'); nw.className = 'wkp'; nw.innerHTML = rows; old.getAnimations().forEach(a => a.cancel());
   if (STILL()) return old.replaceWith(nw);
   v.style.minHeight = old.offsetHeight + 'px'; old.classList.add('out'); old.inert = true; v.append(nw);
-  const side = d => `translateX(calc(${d * 100}% + ${d * 32}px))`, d = w > from ? 1 : -1, o = { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  const side = d => `translateX(calc(${d * 100}% + ${d * 32}px))`, d = w > from ? 1 : -1;
   old.animate([{ transform: 'none' }, { transform: side(-d) }], { ...o, fill: 'forwards' });
   nw.animate([{ transform: side(d) }, { transform: 'none' }], o).onfinish = () => { old.remove(); v.style.minHeight = ''; };
 }
