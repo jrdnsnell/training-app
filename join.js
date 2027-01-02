@@ -18,7 +18,7 @@
 #jn [hidden]{display:none!important}
 .jst{position:fixed;inset:0}
 .jld{display:grid;place-items:center;background:#000}
-.jlogo{width:96px;color:#78f0d2;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
+.jlogo{width:96px;animation:jin 1s cubic-bezier(.2,.8,.2,1) both}
 .jlogo svg{width:100%;height:auto;display:block}
 @keyframes jin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes jfade{from{opacity:0}to{opacity:1}}
@@ -41,8 +41,10 @@
 .jhero button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;padding:0 24px;line-height:1;min-height:56px;border-radius:99px;background:#78f0d2;color:#00120d;font-weight:800;font-size:var(--t-sm);text-transform:uppercase;border:0;cursor:pointer;font-family:inherit;margin-top:6px}`;
 
   const LOGO = '<svg viewBox="0 0 578 605" aria-hidden="true"><path fill="currentColor" d="M565.736 114.395C573.166 117.511 578 124.781 578 132.838V262.312C578 273.357 569.046 282.312 558 282.312H459.964C438.128 282.312 432.093 312.312 452.23 320.756L565.734 368.349C573.165 371.465 578 378.735 578 386.793V584.312C578 595.357 569.046 604.312 558 604.312H20C8.95429 604.312 0 595.357 0 584.312V386.793C0 378.735 4.83534 371.465 12.2662 368.349L125.77 320.756C145.907 312.312 139.872 282.312 118.036 282.312H20C8.9543 282.312 0 273.357 0 262.312V132.838C0 124.781 4.83415 117.511 12.2636 114.395L281.264 1.55671C286.212 -0.519136 291.788 -0.519127 296.736 1.55672L565.736 114.395Z"/></svg>';
+  // load-in logo: the mark masks a crop of the off season cover (bg/off.webp), built in so it paints with the first frame
+  const MARK = LOGO.replace('<path fill="currentColor"', '<clipPath id="jmk"><path').replace('</svg>', '</clipPath><image href="data:image/webp;base64,UklGRvwDAABXRUJQVlA4IPADAADQIgCdASogASABPp1Enk2lo6amINJJ4NATiWlEZmgSealU6raX5Pv8tAr0+gX/axb2+P7/2NP+2cAJNF+HqUM4U2+stF5/OCi5rcmwlZacbzkoYaO3z6XHmgsbdMQrodZ3ZOdErGfqKUa2Fnqs6mlXYuN1Q24rDf5tkHvRCMHiRY+wqgEvk0MddMQSQQ8a/M4/J6aXY47Wjm6QYSUEPJwcRgk6i0S1A/JsJNIG0WTxWUkJBYE7kFQZWoSGqkIOW58lyZKUEWBbup3DmEA9o4JOvZWphcC+C/oxumd/p52xOtBCAvBRu4rUVjXhYUOndS6nykqyhCjtY2fCcJG8AsgVAHkfsfvBxNEJC6n4lMMzq+kYeKvYUcbRFcE/aq49AAD+wehqJbD7F+cH/GbRwTTRPlHfMISMVO52+UKSOqy5dn98lRnF+6zum3jQBZE1P+aIPbSOqqeKo+WHlaZVcMeitMlZPcZGyzY+xbkRBuEcyWqlc57ck0KJto6AuAVGSn75NKidm6zrRmvGkUeLsruL7bk35K+FI4yIwvs2eK8Riqoe3nSM92iWGZQGhWRdTLFBXDrC1dwwQ55dj3djwsXuYwpypRrS8FdKFuh27Wr+TjBiXhTOBCrqbd9ON7JfGwZbO7Z3EBhYvRLTKlGQG8QRzmqWT8Xy83nHVzDrSo13L/P/rniAlwgy4l+/XWYh/Ty89fnOdinbuVNQQqJYOCfwpg2Dpw0WzuJJIvqmI5y+ZxYDO265C4IFfjFI/ALjtOKsnyAFCGJNXkeOdLgAKoQBiMqs0TrrZtl4LxXVdfa4HDNgZAyepKS5+WsE62j1pILesfkhvfIE2PqjNKpI6Ab4ZC1EsS4EuPTuCVm1FJz7oMfuqxWnP80mMAZM9+7Y64wZ2H8JcwCIT/puaV+XRfYdrMzzstXw95Q9VE0KYnFmv5aZO5jT/aJX9PfYBdVvsjTsUUHX66vtZnycwhQoouWxptdx6pPUEzsR3kzzs9pIwN7Ys1Z3c2NFXn09QO/17nLeiOm8rqagI3x8Xi8q5RbDZgbvyJoH9lJtNOA/lx1uxkkAf5WHCmzM2Ts49DJTM98KLqOujXL9csOal51PwBxozB3t5h4kuZSLf/zzANDBWhFtGfcQ1BhYuG+oxhYz/+/tJQykIxbqM4fsdPbbFRS3PlMeDxtGS8xW5YGqLcOle3zD8JVnYk5J8wOxiigNqtMrCmDoSoNEq3t5Dl4GdOIR4+Vq2D6pbhEhcAw8rSC3/w7a1C9R/FuSp5trfC2DTBozp+wPXRYGtzscefu6vsKt9GLNivOkvRv/5BiHCMrZIpgGfrXtD3zMzsL9JmIAAAA=" width="578" height="605" preserveAspectRatio="xMidYMid slice" clip-path="url(#jmk)"/></svg>');
   // intro: centred logo loads in, then a full image screen with logo and text, then the sign-up form
-  const intro = `<div class="jst jld" id="jsl"><div class="jlogo">${LOGO}</div></div>
+  const intro = `<div class="jst jld" id="jsl"><div class="jlogo">${MARK}</div></div>
 <div class="jst" id="jsh" hidden><picture><source media="(min-width:900px)" srcset="bg/off-w.webp"><img class="jbg" src="bg/off.webp" alt=""></picture><div class="jov"></div>
 <div class="jtop">${LOGO}</div>
 <div class="jhero"><h1>Get ready for season</h1><p>Log in to get a curated 6 week plan and track your progress.</p><button id="jgo" type="button">Get started</button><button id="jlog" class="jalt" type="button">Log back in</button></div></div>`;
